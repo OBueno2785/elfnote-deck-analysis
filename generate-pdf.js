@@ -16,103 +16,103 @@ const API_URL   = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
 
 const BOARDS = {
   'Línea 1': {
-    sub: 'Board final going first',
-    m:   [null, 'Elfnote Fortuna', 'Elfnote Regina', null, null],
-    s:   ['Elfnotes: Welcome Home', null, null, null, null],
-    gy:  ['Elfnote Lucina', 'Elfnote Tinia'],
+    sub: 'Board final going first — Elfnote + Return Zero',
+    m:   [null, 'Elfnote Fortuna', 'Elfnote Regina', null, 'Arms of Genex Return Zero'],
+    s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
+    gy:  ['Elfnote Lucina', 'Elfnote Tinia', 'The Bystial Aluber'],
     ban: [],
-    hand:['Hop Ear Squadron', 'Ash Blossom & Joyous Spring'],
-    note:'Regina en CMMZ · Fortuna lateral · Welcome Home activa (CMMZ indestructible por efectos)'
+    hand:['Ash Blossom & Joyous Spring'],
+    note:'3 monstruos en campo · Return Zero 3100 ATK (Lv10 Synchro): niega efectos banisheando mismo Atributo del GY · Regina CMMZ indestructible (Welcome Home) · Rhapsodia: solo ataques al CMMZ · Fortuna: retorna S/T rival'
   },
   'Línea 2': {
-    sub: 'Board final — Normal Summon disponible',
-    m:   [null, 'Elfnote Tinia', 'Elfnote Regina', null, null],
+    sub: 'Board final — NS Medius → T.G. Hyper Librarian',
+    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'Elfnote Regina', null, null],
     s:   ['Elfnotes: Welcome Home', null, null, null, null],
-    gy:  [],
+    gy:  ['Medius the Pure', 'Elfnote Lucina'],
     ban: [],
     hand:['Hop Ear Squadron', 'Ghost Belle & Haunted Mansion'],
-    note:'Normal Summon no gastada · Mayor velocidad que Línea 1'
+    note:'3 monstruos en campo · NS Medius → T.G. Hyper Librarian (Lv5): generó 1 draw extra por cada Synchro posterior · Tinia banishea carta de mano rival · Welcome Home: Regina CMMZ indestructible'
   },
   'Línea 3': {
-    sub: 'Board final — Strelitzia CMMZ',
-    m:   [null, null, 'Elfnote Seraphim Strelitzia', null, null],
-    s:   [null, null, null, null, null],
-    gy:  ['Elfnote Power Patron', 'Theorealize'],
+    sub: 'Board final — 3 monstruos: Strelitzia + Dark Dragon + Fortuna',
+    m:   ['Ecclesia and the Dark Dragon', null, 'Elfnote Seraphim Strelitzia', null, 'Elfnote Fortuna'],
+    s:   ['Elfnotes: Welcome Home', null, null, null, null],
+    gy:  ['Elfnote Power Patron', 'Theorealize', 'Fallen of the White Dragon'],
     ban: ['Medius the Pure'],
-    hand:['Elfnotes: Welcome Home'],
-    note:'Strelitzia 3000 ATK en CMMZ · Power Patron buscó Welcome Home · Medius GY effect activa próximo turno'
+    hand:[],
+    note:'3 monstruos en campo · Strelitzia 3000 ATK (CMMZ, indestructible) · Dark Dragon Ecclesia (Lv8): SS Fallen de Deck/GY al destruir por batalla · Fortuna: retorna S/T rival · Theorealize activó Dark Dragon durante combo'
   },
   'Línea 4': {
-    sub: 'Board final — Synchro Lv8 Branded',
-    m:   [null, null, 'Ecclesia and the Dark Dragon', null, null],
+    sub: 'Board final — NS Medius → Librarian → Elfnote → Ecclesia + PSY-Omega',
+    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'PSY-Framelord Omega', null, null],
     s:   [null, null, null, null, null],
-    gy:  ['Fallen of the White Dragon', 'Mirrorjade the Iceblade Dragon'],
+    gy:  ['Fallen of the White Dragon', 'Mirrorjade the Iceblade Dragon', 'Medius the Pure'],
     ban: [],
     hand:['Incredible Ecclesia, the Virtuous'],
-    note:'Ecclesia Dark Dragon en campo · Mirrorjade en GY → End Phase banishea monstruo rival · Ecclesia se recupera al End Phase si hubo Fusión'
+    note:'3 Synchros en campo · NS Medius → Hyper Librarian (Lv5) → Elfnote combo → White Dragon + Tuner → PSY-Framelord Omega (Lv8) · Mirrorjade GY: End Phase banishea monstruo rival · Ecclesia recuperada a mano (hubo Fusión)'
   },
   'Línea 5': {
-    sub: 'Board final — Synchro reactivo en turno rival',
-    m:   ['Elfnote Tinia', null, 'Accel Synchro Stardust Dragon', null, null],
+    sub: 'Board final — Librarian + Tinia + Accel Stardust (3 Synchros)',
+    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'Accel Synchro Stardust Dragon', null, null],
     s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
-    gy:  ['Hop Ear Squadron', 'Elfnote Regina'],
+    gy:  ['Hop Ear Squadron', 'Elfnote Regina', 'Stardust Dragon'],
     ban: [],
     hand:[],
-    note:'Accel Synchro invocado durante MP del rival · Revive Hop Ear al SS · S/T Elfnote siguen activos'
+    note:'3 Synchros en campo · Hyper Librarian activó draws durante combo · Hop Ear SS libre → Stardust → Accel Synchro Stardust Dragon (Lv10) · Tinia banishea mano rival · Welcome Home + Rhapsodia activos'
   },
   'Línea 6': {
-    sub: 'Board final — Draw Engine (+1 carta neta)',
-    m:   [null, null, 'T.G. Hyper Librarian', null, null],
+    sub: 'Board final — Librarian + Crystal Wing (2 Synchros +2 carta neta)',
+    m:   [null, 'Crystal Wing Synchro Dragon', 'T.G. Hyper Librarian', null, null],
     s:   [null, null, null, null, null],
     gy:  ['Elfnote Seraphim Strelitzia', 'Hop Ear Squadron'],
     ban: [],
     hand:['Elfnote Regina', 'Ghost Belle & Haunted Mansion'],
-    note:'+1 carta neta · Regina auto-recuperada · Hyper Librarian genera 1 draw por cada Synchro adicional ese turno'
+    note:'2 Synchros en campo + 2 cartas en mano (+2 neto) · Hyper Librarian generó draws · Crystal Wing (Lv8): niega 1 efecto de monstruo/turno + destruye + gana ATK rival · Regina auto-recuperada a mano'
   },
   'Línea 7': {
-    sub: 'Board final — Satellite Warrior field nuke',
-    m:   [null, null, 'Satellite Warrior', null, null],
+    sub: 'Board final — Librarian + Satellite Warrior (2 Synchros)',
+    m:   ['T.G. Hyper Librarian', null, 'Satellite Warrior', null, null],
     s:   [null, null, null, null, null],
     gy:  ['Accel Synchro Stardust Dragon', 'Stardust Dragon', 'Hop Ear Squadron'],
     ban: [],
     hand:[],
-    note:'Satellite Warrior inmune a efectos activados ese turno · SS destruyó cartas del campo rival (= Synchros en GY) · Si es destruido: revive 3 Synchros del GY'
+    note:'2 Synchros en campo · Hyper Librarian generó draws · Satellite Warrior (Lv11): inmune a efectos activados ese turno · SS destruyó cartas del campo rival (Synchros en GY usados como material) · Si destruido: revive Stardust + Accel Stardust + Riser del GY'
   },
   'Línea 8': {
-    sub: 'Board final — Crystal Wing negate permanente',
-    m:   [null, null, 'Crystal Wing Synchro Dragon', null, null],
+    sub: 'Board final — Librarian + Crystal Wing (2 Synchros, negate permanente)',
+    m:   ['T.G. Hyper Librarian', null, 'Crystal Wing Synchro Dragon', null, null],
     s:   [null, null, null, null, null],
     gy:  ['Elfnote Seraphim Strelitzia', 'Incredible Ecclesia, the Virtuous'],
     ban: [],
     hand:[],
-    note:'Crystal Wing: niega 1 efecto de monstruo/turno + destruye + gana su ATK · Strelitzia reducida a Lv4 sirvió como Synchro no-Tuner'
+    note:'2 Synchros en campo · Hyper Librarian generó draws durante combo · Crystal Wing (Lv8): niega 1 efecto de monstruo/turno + destruye + gana su ATK · Strelitzia reducida a Lv4 sirvió como Synchro no-Tuner para Crystal Wing'
   },
   'Línea 9': {
-    sub: 'Board final — Arms of Genex Return Zero',
-    m:   [null, 'Elfnote Tinia', 'Arms of Genex Return Zero', null, null],
+    sub: 'Board final — Tinia + Strelitzia + Return Zero (3 monstruos)',
+    m:   ['Elfnote Tinia', null, 'Elfnote Seraphim Strelitzia', null, 'Arms of Genex Return Zero'],
     s:   ['Elfnotes: Welcome Home', null, null, null, null],
     gy:  ['The Bystial Aluber', 'Elfnote Regina'],
     ban: [],
     hand:[],
-    note:'Return Zero 3100 ATK · Niega efectos banisheando mismo Atributo del GY · Con GY diverso: múltiples negates por turno'
+    note:'3 monstruos en campo · Strelitzia 3000 ATK (CMMZ, indestructible) · Return Zero 3100 ATK: niega efectos banisheando mismo Atributo del GY · Tinia banishea carta de mano rival · Aluber en GY (nombre = Fallen of Albaz ✓) para futura activación'
   },
   'Línea 10': {
-    sub: 'Board final — Shooting Riser Lv3 Tuner en campo',
-    m:   [null, null, 'Shooting Riser Dragon', null, null],
+    sub: 'Board final — Librarian + Tinia + Shooting Riser (3 Synchros)',
+    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'Shooting Riser Dragon', null, null],
     s:   [null, null, null, null, null],
     gy:  ['Medius the Pure', 'Effect Veiler'],
     ban: [],
     hand:['Elfnote Power Patron'],
-    note:'Riser Lv3 (LIGHT Synchro Tuner) · QE en turno rival: + Elfnote → VW Kyubi (Lv9) · Medius GY activa próximo turno → Strelitzia'
+    note:'3 Synchros en campo · Hyper Librarian (NS Medius, draw por cada Synchro) · Riser Lv3 (LIGHT Synchro Tuner): QE en turno rival + Elfnote → VW Kyubi (Lv9) · Tinia banishea mano rival · Power Patron activa en mano'
   },
   'Board Final Ideal': {
-    sub: 'Board ideal going first — 5+ disrupciones activas',
-    m:   ['Elfnote Tinia', null, 'Elfnote Seraphim Strelitzia', null, 'Elfnote Fortuna'],
+    sub: 'Board ideal going first — 3 Synchros + 5 disrupciones activas',
+    m:   ['PSY-Framelord Omega', null, 'Elfnote Seraphim Strelitzia', null, 'Arms of Genex Return Zero'],
     s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
-    gy:  ['Elfnote Regina', 'Elfnote Power Patron', 'Medius the Pure'],
+    gy:  ['Mirrorjade the Iceblade Dragon', 'T.G. Hyper Librarian', 'Elfnote Tinia'],
     ban: [],
-    hand:['Hop Ear Squadron', 'Ash Blossom & Joyous Spring'],
-    note:'CMMZ indestructible (Welcome Home) · Solo ataques al CMMZ (Rhapsodia) · Strelitzia 3000 ATK · Tinia: banishea carta mano rival · Fortuna: retorna S/T rival · Hop Ear: Synchro adicional'
+    hand:['Incredible Ecclesia, the Virtuous', 'Hop Ear Squadron'],
+    note:'3 Synchros en campo: Strelitzia 3000 (CMMZ, indestructible) + Return Zero 3100 + PSY-Omega (devuelve banisheados al upkeep) · Mirrorjade GY: End Phase banishea monstruo rival · Ecclesia recuperada a mano · Welcome Home + Rhapsodia activos · Hop Ear: Synchro adicional en turno rival'
   }
 };
 

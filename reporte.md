@@ -180,7 +180,7 @@ Todos los monstruos Elfnote son **Spellcasters de Nivel 6** con la capacidad de 
 
 > *"If your opponent controls more monsters than you do, you can Special Summon this card from your hand. [HOPT SS] Each effect HOPT. During the Main Phase (Quick Effect): You can Tribute this card; Special Summon 1 'Swordsoul' monster or 1 'Fallen of Albaz' from your hand or Deck. During the End Phase, if a Fusion Monster(s) was sent to your GY this turn: Add this card from the GY to your hand."*
 
-**Rol:** Tuner LIGHT Spellcaster (Lv4). Tributary para traer Albaz o Aluber del Deck. **Se auto-recupera al End Phase** si hubo una Fusión en el GY ese turno.
+**Rol:** Tuner LIGHT Spellcaster (Lv4). Tributary para traer **Fallen of Albaz** (el original) desde mano o Deck. No puede traer a Aluber — su nombre solo es "Fallen of Albaz" en campo o GY, no en mano/Deck. **Se auto-recupera al End Phase** si hubo una Fusión en el GY ese turno.
 
 ---
 
@@ -252,7 +252,7 @@ Todos los monstruos Elfnote son **Spellcasters de Nivel 6** con la capacidad de 
 
 | Carta | Materiales especiales | Efecto clave |
 |-------|----------------------|-------------|
-| **Ecclesia and the Dark Dragon** | 1 Tuner + 1+ no-Tuners | QE: banishea a sí mismo → SS Albaz/Aluber/Lv≤4 que lo mencione del Deck/GY. GY: Baraja Fusión Lv8 del GY + carta en campo rival + sí mismo al Deck (remoción + reciclaje). |
+| **Ecclesia and the Dark Dragon** | 1 Tuner + 1+ no-Tuners | QE: banishea a sí mismo → SS Fallen of Albaz del Deck o GY, **o Aluber del GY** (en GY su nombre = Fallen of Albaz ✓). GY: Baraja Fusión Lv8 del GY + carta en campo rival + sí mismo al Deck (remoción + reciclaje). |
 | **Crystal Wing Synchro Dragon** | 1 Tuner + 1+ Synchro no-Tuners | QE (1/turno): niega efecto de monstruo, lo destruye, gana su ATK. Vs Lv5+: gana su ATK en batalla. |
 | **PSY-Framelord Omega** | 1 Tuner + 1+ no-Tuners | QE (1/turno): banishea a sí mismo + carta aleatoria de la mano rival face-up hasta próximo Standby. GY: baraja carta del GY + sí mismo al Deck. |
 | **Accel Synchro Stardust Dragon** | 1 Tuner + 1+ no-Tuners | SS: revive Tuner Lv≤2 del GY. QE: tributa → SS Stardust Dragon (Synchro), luego Synchro inmediato. Los Synchros resultantes son inmunes a los efectos activados del rival ese turno. |
@@ -375,18 +375,30 @@ ESTADO TURNO RIVAL (Quick Effect):
 ### Línea 4 — White Dragon → Ecclesia → Synchro Lv8
 **Starter mínimo:** Fallen of the White Dragon
 
+**Camino A — Directo (sin NS):**
 1. White Dragon: Envía **Mirrorjade** al GY del Extra Deck → SS White Dragon
    - Restricción: Extra Deck limitado a Fusión o Synchro Lv8 este turno
    - Mirrorjade en GY → activa efecto al End Phase si aplica
 2. White Dragon: SS **Incredible Ecclesia** (Lv4, Tuner) desde el Deck
-3. White Dragon (Lv4) + Ecclesia (Lv4, Tuner) → **Synchro Lv8**
+3. White Dragon (Lv4) + Ecclesia (Lv4, Tuner) → **Synchro Lv8** (Ecclesia Dark Dragon / PSY-Omega)
+
+**Camino B — NS Medius → Hyper Librarian → 3 Synchros (recomendado):**
+1. White Dragon: Envía Mirrorjade al GY → SS White Dragon (Lv4)
+2. White Dragon: SS **Ecclesia** (Lv4, Tuner) desde el Deck
+3. **NS Medius** (Lv1, Tuner) + White Dragon (Lv4) → **T.G. Hyper Librarian** (Lv5)
+   - Hyper Librarian activado: dibuja 1 carta por cada Synchro adicional este turno
+4. Elfnote engine: SS Elfnote (Lv6) al CMMZ → Tinia banishea carta de mano rival
+5. **Hop Ear** (Lv2, Tuner) + Elfnote (Lv6) → **PSY-Framelord Omega** (Lv8) ← Librarian dibuja 1
+6. Board final: Hyper Librarian + Elfnote Tinia + PSY-Omega en campo
+
+> **Resultado neto Camino B:** 3 Synchros en campo (+1 draw de Librarian) · Mirrorjade GY: End Phase banishea monstruo rival · Ecclesia permanece como Tuner disponible
 
 **Opciones de Synchro Lv8:**
 
 | Synchro | Uso principal |
 |---------|--------------|
-| **Ecclesia and the Dark Dragon** | QE: banishea → SS Albaz o Aluber del Deck para Fusión reactiva. GY: baraja Fusión Lv8 + carta del campo rival + sí misma al Deck. |
-| **PSY-Framelord Omega** | Banishea carta aleatoria de la mano rival. Disrupción inmediata. |
+| **PSY-Framelord Omega** | Banishea carta aleatoria de la mano rival. En Upkeep: devuelve banisheados al GY (recicla motor). |
+| **Ecclesia and the Dark Dragon** | QE: banishea → SS Fallen of Albaz del Deck/GY, **o Aluber del GY** (no del Deck). GY: baraja Fusión Lv8 + carta del campo rival + sí misma al Deck. |
 | **Accel Synchro Stardust Dragon** | Revive Tuner Lv≤2. Luego SS Stardust → Synchro Lv10 inmune (ver Línea 7). |
 | **Stardust Dragon** | Niega y tributa para negar destrucción masiva. Se revive solo al End Phase. |
 
