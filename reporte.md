@@ -383,15 +383,17 @@ ESTADO TURNO RIVAL (Quick Effect):
 3. White Dragon (Lv4) + Ecclesia (Lv4, Tuner) → **Synchro Lv8** (Ecclesia Dark Dragon / PSY-Omega)
 
 **Camino B — NS Medius → Hyper Librarian → 3 Synchros (recomendado):**
-1. White Dragon: Envía Mirrorjade al GY → SS White Dragon (Lv4)
-2. White Dragon: SS **Ecclesia** (Lv4, Tuner) desde el Deck
-3. **NS Medius** (Lv1, Tuner) + White Dragon (Lv4) → **T.G. Hyper Librarian** (Lv5)
-   - Hyper Librarian activado: dibuja 1 carta por cada Synchro adicional este turno
-4. Elfnote engine: SS Elfnote (Lv6) al CMMZ → Tinia banishea carta de mano rival
-5. **Hop Ear** (Lv2, Tuner) + Elfnote (Lv6) → **PSY-Framelord Omega** (Lv8) ← Librarian dibuja 1
-6. Board final: Hyper Librarian + Elfnote Tinia + PSY-Omega en campo
+1. **NS Medius** (Lv4, DARK) → efecto: SS **Elfnote Power Patron** (Lv1, FIRE Tuner) desde el Deck
+2. **Power Patron** (Lv1 Tuner) + **Medius** (Lv4) → **T.G. Hyper Librarian** (Lv5) ✓
+   - Librarian activado: dibuja 1 carta por cada Synchro adicional este turno
+3. White Dragon (mano): envía Mirrorjade al GY → SS White Dragon (Lv4 DARK)
+   - Restricción: solo Synchros/Fusiones Lv8 del Extra Deck este turno (Librarian ya fue invocado ✓)
+4. White Dragon SS: SS **Ecclesia** (Lv4, LIGHT Tuner) desde el Deck
+5. Elfnote engine: SS Elfnote Tinia (Lv6) al CMMZ → Tinia banishea carta de mano rival
+6. **Ecclesia** (Lv4, LIGHT Tuner) + **White Dragon** (Lv4) → **PSY-Framelord Omega** (Lv8) ✓ ← Librarian dibuja 1
+7. Board final: Hyper Librarian + Elfnote Tinia + PSY-Omega en campo
 
-> **Resultado neto Camino B:** 3 Synchros en campo (+1 draw de Librarian) · Mirrorjade GY: End Phase banishea monstruo rival · Ecclesia permanece como Tuner disponible
+> **Resultado neto Camino B:** 3 Synchros en campo (+1 draw de Librarian) · Mirrorjade GY: End Phase banishea monstruo rival · Ecclesia recuperada a mano si hubo Fusión
 
 **Opciones de Synchro Lv8:**
 
