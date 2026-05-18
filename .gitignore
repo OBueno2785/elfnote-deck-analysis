@@ -1,5 +1,3 @@
 node_modules/
-package.json
-package-lock.json
-convert.js
 reporte.html
+reporte-visual.html
