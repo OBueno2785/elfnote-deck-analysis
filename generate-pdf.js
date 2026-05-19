@@ -15,104 +15,77 @@ const API_URL   = 'https://db.ygoprodeck.com/api/v7/cardinfo.php';
 // m: [M1, M2, CMMZ, M4, M5]   s: [S1, S2, S3, S4, S5]
 
 const BOARDS = {
-  'Línea 1': {
-    sub: 'Board final going first — Fortuna + Regina + Return Zero',
-    m:   [null, 'Elfnote Fortuna', 'Elfnote Regina', null, 'Arms of Genex Return Zero'],
+  'Combo A': {
+    sub: 'Board estándar (3 cartas) — Strelitzia + Lucina revivida via QE',
+    m:   ['Elfnote Tinia', null, 'Elfnote Seraphim Strelitzia', 'Elfnote Fortuna', 'Elfnote Lucina'],
     s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
-    gy:  ['The Bystial Aluber', 'Elfnote Lucina'],
+    gy:  ['Elfnote Regina', 'Elfnote Tinia', 'Elfnote Power Patron'],
     ban: [],
-    hand:['Ash Blossom & Joyous Spring', 'Hop Ear Squadron'],
-    note:'Return Zero (Lv10): Aluber (Lv4, DARK Tuner) + Lucina (Lv6) = 10 ✓ · Regina en CMMZ indestructible (Welcome Home) · Rhapsodia: solo ataques al CMMZ · Fortuna: retorna S/T rival · 3 monstruos en campo'
+    hand:['Ash Blossom & Joyous Spring', 'Elfnote Lucina'],
+    note:'Strelitzia (Lv7) = Power Patron (Lv1 FIRE Tuner) + Tinia (Lv6) = 7 ✓ · Strelitzia QE: SS Lucina (Lv6 Elfnote) del GY a M5 (skip reducir Lvl) · Power Patron mat trigger: add Lucina 2nd · 3 disrupciones board: Lucina QE (bounce Lv6-), Tinia QE (banish hand), Fortuna QE (bounce S/T) + Welcome Home protect.'
   },
-  'Línea 2': {
-    sub: 'Board final — Librarian (Lv5) + Tinia + Regina',
-    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'Elfnote Regina', null, null],
-    s:   ['Elfnotes: Welcome Home', null, null, null, null],
-    gy:  ['Elfnote Power Patron', 'Medius the Pure'],
-    ban: [],
-    hand:['Hop Ear Squadron', 'Ghost Belle & Haunted Mansion'],
-    note:'Librarian (Lv5): NS Medius (Lv4) → Medius SS Power Patron (Lv1 FIRE Tuner) → Power Patron + Medius = Lv5 ✓ · Tinia y Regina SS independientes · 3 monstruos en campo · Librarian: draw por Synchro futuro'
-  },
-  'Línea 3': {
-    sub: 'Board final — Strelitzia + Dark Dragon Ecclesia + Fortuna',
-    m:   ['Ecclesia and the Dark Dragon', null, 'Elfnote Seraphim Strelitzia', null, 'Elfnote Fortuna'],
-    s:   ['Elfnotes: Welcome Home', null, null, null, null],
-    gy:  ['Elfnote Power Patron', 'Elfnote Tinia', 'Fallen of the White Dragon', 'Incredible Ecclesia, the Virtuous'],
-    ban: ['Medius the Pure'],
-    hand:[],
-    note:'Strelitzia (Lv7): Power Patron (Lv1 FIRE Tuner) + Tinia (Lv6) = 7 ✓ · Dark Dragon Ecclesia (Lv8): Ecclesia (Lv4 LIGHT Tuner) + White Dragon (Lv4) = 8 ✓ · Strelitzia 3000 ATK (CMMZ, indestructible) · Fortuna: retorna S/T rival · 3 monstruos en campo'
-  },
-  'Línea 4': {
-    sub: 'Board final — Librarian + Tinia + PSY-Omega (3 Synchros)',
-    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'PSY-Framelord Omega', null, null],
-    s:   [null, null, null, null, null],
-    gy:  ['Elfnote Power Patron', 'Medius the Pure', 'Fallen of the White Dragon', 'Mirrorjade the Iceblade Dragon'],
-    ban: [],
-    hand:['Incredible Ecclesia, the Virtuous'],
-    note:'Librarian (Lv5): NS Medius → Medius SS Power Patron → Power Patron (Lv1) + Medius (Lv4) = 5 ✓ · PSY-Omega (Lv8): Ecclesia (Lv4 LIGHT Tuner, SS via White Dragon) + White Dragon (Lv4) = 8 ✓ · Librarian dibuja 1 por Omega · Mirrorjade GY banishea End Phase · Ecclesia recuperada a mano'
-  },
-  'Línea 5': {
-    sub: 'Board final — Librarian + Tinia + Accel Stardust (3 Synchros)',
-    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'Accel Synchro Stardust Dragon', null, null],
+  'Combo B': {
+    sub: 'Combo A + Hop Ear en mano para Quick Synchro turno rival',
+    m:   ['Elfnote Tinia', null, 'Elfnote Seraphim Strelitzia', 'Elfnote Fortuna', 'Elfnote Lucina'],
     s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
-    gy:  ['Elfnote Power Patron', 'Medius the Pure', 'Hop Ear Squadron', 'Elfnote Regina'],
+    gy:  ['Elfnote Regina', 'Elfnote Tinia', 'Elfnote Power Patron'],
     ban: [],
-    hand:[],
-    note:'Librarian (Lv5): Power Patron (Lv1) + Medius (Lv4) = 5 ✓ · Accel Stardust (Lv8): Hop Ear (Lv2 WIND Tuner) + Regina (Lv6) = 8 ✓ [genérico: 1 Tuner + 1+ no-Tuner] · Tinia SS independiente · QE opcional de Accel Stardust: SS Hop Ear del GY'
+    hand:['Hop Ear Squadron', 'Ash Blossom & Joyous Spring', 'Elfnote Lucina'],
+    note:'Mismo end board que Combo A + Hop Ear en mano · Hop Ear QE turno rival: target Strelitzia (Lv7 Synchro) → Synchro Lv9 = Shenshen (banish-instead-of-GY) · Alt: target Lucina/Tinia/Fortuna (Lv6) → Lv8 (Stardust/PSY-Omega) · Si Stardust ya en GY: Hop Ear + Stardust (8 Synchro) = 10 → Satellite Warrior. Total: 6-7 interacciones.'
   },
-  'Línea 6': {
-    sub: 'Board final — Crystal Wing + Librarian (2 Synchros)',
-    m:   [null, 'Crystal Wing Synchro Dragon', 'T.G. Hyper Librarian', null, null],
-    s:   [null, null, null, null, null],
-    gy:  ['Elfnote Seraphim Strelitzia', 'Elfnote Power Patron', 'Hop Ear Squadron', 'Elfnote Regina'],
-    ban: [],
-    hand:['Ghost Belle & Haunted Mansion'],
-    note:'Librarian (Lv5): turno rival — Strelitzia QE → SS Regina del GY → reduce niveles → Hop Ear (Lv2) + Regina (Lv3 reducida) = Lv5 ✓ · Crystal Wing (Lv8): Power Patron (Lv1 Tuner) + Strelitzia (Lv7 Synchro no-Tuner) = 8 ✓ · Crystal Wing niega efecto monstruo/turno'
-  },
-  'Línea 7': {
-    sub: 'Board final — Librarian + Satellite Warrior (Lv10)',
-    m:   ['T.G. Hyper Librarian', null, 'Satellite Warrior', null, null],
-    s:   [null, null, null, null, null],
-    gy:  ['Elfnote Power Patron', 'Medius the Pure', 'Accel Synchro Stardust Dragon', 'Stardust Dragon', 'Hop Ear Squadron'],
-    ban: [],
-    hand:[],
-    note:'Librarian (Lv5): Power Patron (Lv1) + Medius (Lv4) = 5 ✓ · Satellite Warrior (Lv10): Accel Stardust tributa → SS Stardust Dragon (Lv8 Synchro) → Hop Ear (Lv2 Tuner) + Stardust Dragon (Lv8 Synchro no-Tuner) = 10 ✓ · Satellite SS destruye cartas rival = N.° Synchros en GY'
-  },
-  'Línea 8': {
-    sub: 'Board final — Librarian + Crystal Wing (2 Synchros)',
-    m:   ['T.G. Hyper Librarian', null, 'Crystal Wing Synchro Dragon', null, null],
-    s:   [null, null, null, null, null],
-    gy:  ['Elfnote Power Patron', 'Elfnote Tinia', 'Elfnote Seraphim Strelitzia'],
-    ban: [],
-    hand:['Elfnote Regina'],
-    note:'Strelitzia (Lv7): Power Patron #1 (Lv1) + Tinia (Lv6) = 7 ✓ · Crystal Wing (Lv8): Power Patron #2 (Lv1 Tuner) + Strelitzia (Lv7 Synchro no-Tuner) = 8 ✓ · Librarian (Lv5): Power Patron #3 + Medius (Lv4) = 5 ✓ · Usa 3 copias Power Patron · Crystal Wing niega efecto monstruo/turno'
-  },
-  'Línea 9': {
-    sub: 'Board final — Tinia + Strelitzia + Return Zero (3 monstruos)',
-    m:   ['Elfnote Tinia', null, 'Elfnote Seraphim Strelitzia', null, 'Arms of Genex Return Zero'],
-    s:   ['Elfnotes: Welcome Home', null, null, null, null],
-    gy:  ['The Bystial Aluber', 'Elfnote Lucina', 'Elfnote Power Patron', 'Elfnote Regina'],
-    ban: [],
-    hand:[],
-    note:'Return Zero (Lv10): Aluber (Lv4, DARK Tuner) + Lucina (Lv6) = 10 ✓ · Strelitzia (Lv7): Power Patron (Lv1 FIRE Tuner) + Regina (Lv6) = 7 ✓ · Strelitzia 3000 ATK (CMMZ, indestructible) · Return Zero niega efectos banisheando mismo Atributo GY · Tinia banishea mano rival'
-  },
-  'Línea 10': {
-    sub: 'Board final — Librarian + Tinia + Shooting Riser Lv7→Lv3',
-    m:   ['T.G. Hyper Librarian', 'Elfnote Tinia', 'Shooting Riser Dragon', null, null],
-    s:   [null, null, null, null, null],
-    gy:  ['Elfnote Power Patron', 'Medius the Pure', 'Elfnote Lucina'],
-    ban: [],
-    hand:['Elfnote Power Patron'],
-    note:'Librarian (Lv5): Power Patron #1 (Lv1) + Medius (Lv4) = 5 ✓ · Shooting Riser (Lv7): Power Patron #2 (Lv1) + Lucina (Lv6) = 7 ✓ → Riser envía carta al GY → reduce su nivel a Lv3 (LIGHT Synchro Tuner) · QE turno rival: Riser (Lv3) + Elfnote (Lv6) = VW Kyubi (Lv9) · Power Patron #3 en mano'
-  },
-  'Board Final Ideal': {
-    sub: 'Board ideal going first — 3 Synchros + 5 disrupciones activas',
-    m:   ['PSY-Framelord Omega', null, 'Elfnote Seraphim Strelitzia', null, 'Arms of Genex Return Zero'],
+  'Combo C': {
+    sub: 'Ruta α — Máxima disrupción (7 interacciones)',
+    m:   ['Elfnote Tinia', null, 'Elfnote Seraphim Strelitzia', 'Elfnote Fortuna', 'Elfnote Lucina'],
     s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
-    gy:  ['Incredible Ecclesia, the Virtuous', 'Fallen of the White Dragon', 'Mirrorjade the Iceblade Dragon', 'Elfnote Power Patron', 'Elfnote Lucina'],
+    gy:  ['Elfnote Regina', 'Elfnote Tinia', 'Elfnote Power Patron'],
     ban: [],
-    hand:['Hop Ear Squadron', 'Ash Blossom & Joyous Spring'],
-    note:'PSY-Omega (Lv8): Ecclesia (Lv4 Tuner) + White Dragon (Lv4) = 8 ✓ · Strelitzia (Lv7): Power Patron (Lv1) + Tinia (Lv6) = 7 ✓ · Return Zero (Lv10): Aluber (Lv4 DARK Tuner) + Lucina (Lv6) = 10 ✓ · Mirrorjade GY banishea End Phase · Hop Ear: Synchro adicional turno rival · Welcome Home + Rhapsodia activos'
+    hand:['Hop Ear Squadron', 'Effect Veiler'],
+    note:'Idéntico a Combo A pero con Hop Ear + Effect Veiler en mano · 3 Elfnote QE board (Lucina + Tinia + Fortuna) + Hop Ear Synchro + Effect Veiler (negate monstro) + Welcome Home protect = 7 interacciones · ALTERNATIVA Ruta γ: Strelitzia QE → SS Power Patron del GY → Synchro Accel Synchro Stardust → Shenshen (anti-revival rival).'
+  },
+  'Combo D': {
+    sub: 'Branded reactivo — Going 2nd Mirrorjade (Albaz + rival mat)',
+    m:   ['Fallen of the White Dragon', null, 'Mirrorjade the Iceblade Dragon', null, null],
+    s:   ['Elfnotes: Welcome Home', null, null, null, null],
+    gy:  ['The Dragon that Devours the Dogma', 'Fallen of Albaz', 'Incredible Ecclesia, the Virtuous'],
+    ban: [],
+    hand:['Elfnote Tinia', 'Elfnote Power Patron', 'Hop Ear Squadron'],
+    note:'⚠ Albaz NS/SS Fusion: NO puede usar otros monstros tuyos como material, solo rival + Albaz mismo. Going 2nd: White Dragon (mano) → send Dogma → SS White Dragon (restricción Lv8 only) · White Dragon trigger SS Ecclesia · Ecclesia QE: tribute → SS Albaz del Deck · Albaz Fusion: Mirrorjade = Albaz + rival Synchro/Fusion/Xyz/Link consumido como material.'
+  },
+  'Combo E': {
+    sub: 'Going 2nd — Illusion Gate + Mirrorjade hijack',
+    m:   [null, null, 'Mirrorjade the Iceblade Dragon', null, 'Fallen of Albaz'],
+    s:   [null, null, null, null, null],
+    gy:  ['Fallen of Albaz', 'Elfnote Seraphim Strelitzia'],
+    ban: ['Illusion Gate'],
+    hand:['Nibiru, the Primal Being', 'Called by the Grave'],
+    note:'Illusion Gate: paga half LP → destruye monstros rival, luego SS 1 monstro de su GY (cualquier condición) · Si Strelitzia ya en campo (Synchro) o monstro Synchro robado, Fusion Summon Mirrorjade con Albaz + Synchro · Nibiru reservado para próximo combo si vuelve a sobre-combear · Going 2nd: respuesta al board rival.'
+  },
+  'Combo F': {
+    sub: 'Medius engine — Strelitzia + Librarian sin Power Patron en mano',
+    m:   [null, null, 'Elfnote Seraphim Strelitzia', 'Elfnote Fortuna', 'T.G. Hyper Librarian'],
+    s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
+    gy:  ['Elfnote Tinia', 'Elfnote Lucina', 'Elfnote Regina', 'Medius the Pure', 'Elfnote Power Patron'],
+    ban: [],
+    hand:['Hop Ear Squadron', 'Elfnote Lucina'],
+    note:'NS Medius (Lv4 DARK Fairy) → SS Power Patron del Deck · Sub-secuencia base (SS Regina, Tinia trigger, Welcome Home, Fortuna trigger Rhapsodia) · Synchro Strelitzia (Power Patron + Tinia = 7) · Strelitzia QE: SS Power Patron del GY · Synchro Librarian (Power Patron revivido + Medius = 5) · Librarian +1 draw por cada Synchro futuro (mío o rival).'
+  },
+  'Combo G': {
+    sub: 'Theorealize 1.5-carta EXTENDIDO — Strelitzia + Librarian + 95% consistencia',
+    m:   [null, null, 'Elfnote Seraphim Strelitzia', 'Elfnote Fortuna', 'Elfnote Lucina'],
+    s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
+    gy:  ['Elfnote Tinia', 'Elfnote Tinia', 'Elfnote Power Patron', 'T.G. Hyper Librarian'],
+    ban: ['Theorealize', 'Medius the Pure'],
+    hand:['Hop Ear Squadron'],
+    note:'1) Theorealize: send Medius del Deck al GY · 2) Medius GY: shuffle Ash al Deck → SS Medius (banished cuando deja) · 3) Medius SS Power Patron del Deck · 4) Synchro Librarian (Lv5) · 5) Power Patron search add Tinia 2nd · 6) SS Tinia 1st al CENTER + place Welcome Home · 7) Welcome Home: send Lucina → SS Fortuna DEF + Rhapsodia placed · 8) Rhapsodia: send Tinia 2nd → SS Power Patron del GY · 9) Synchro Strelitzia (Power Patron + Tinia center = 7) · 10) Strelitzia QE: SS Lucina del GY. Total 2 cartas iniciales relevantes (Theorealize + 1 monstro = 95% prob).'
+  },
+  'Combo H': {
+    sub: 'Going 2nd — Accel chain + Satellite Warrior (5 Synchros, mass destroy)',
+    m:   ['Elfnote Tinia', null, 'Virtual World Kyubi - Shenshen', 'Elfnote Fortuna', 'Satellite Warrior'],
+    s:   ['Elfnotes: Welcome Home', 'Elfnotes: Rhapsodia of Madness', null, null, null],
+    gy:  ['Elfnote Seraphim Strelitzia', 'Stardust Dragon', 'Accel Synchro Stardust Dragon', 'Elfnote Power Patron', 'Hop Ear Squadron'],
+    ban: [],
+    hand:[],
+    note:'Sub-secuencia base Strelitzia → Strelitzia QE SS Power Patron GY → Synchro Accel (Power Patron + Strelitzia = 8) → Accel SS revive Power Patron 2nd · Accel QE: tribute → SS Stardust + inmediato Synchro Shenshen (Power Patron + Stardust = 9) · OPP TURN: Hop Ear target Stardust en GY... no, Stardust en GY no callable. ALT: Hop Ear QE turno rival target monstro en campo → Synchro Satellite Warrior (Hop Ear + Stardust restantes = 10) destruye 3 opp cards + ATK 5500. Total 5 Synchros.'
   }
 };
 
@@ -368,12 +341,15 @@ a      { color: #2e6da4; text-decoration: none; }
 function injectBoards(reportHTML) {
   // Split by <hr> — each combo section is separated by one
   const parts = reportHTML.split('<hr>');
+  const injected = new Set();
   return parts.map(part => {
     for (const [key, board] of Object.entries(BOARDS)) {
+      if (injected.has(key)) continue;
       // Escape special regex chars in key
       const safeKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      // Match h3 containing the key but not followed by an extra digit (Línea 1 ≠ Línea 10)
-      if (new RegExp(`<h3>[^<]*${safeKey}(?!\\d)`, 'i').test(part)) {
+      // Match h3 containing the key with word boundary (Combo A ≠ Combo AB)
+      if (new RegExp(`<h3>[^<]*${safeKey}\\b`, 'i').test(part)) {
+        injected.add(key);
         return part + buildBoardHTML(key, board);
       }
     }
@@ -396,7 +372,7 @@ async function main() {
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<title>Elfnote Branded — Análisis Completo de Mazo</title>
+<title>Elfnote — Análisis Completo del Mazo</title>
 <style>${CSS}</style>
 </head>
 <body>
