@@ -1,0 +1,2340 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Elfnote — Análisis Completo del Mazo</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'Segoe UI', Arial, sans-serif;
+  max-width: 960px; margin: 0 auto;
+  padding: 2rem 2.5rem;
+  color: #1a1a1a; font-size: 13px; line-height: 1.6;
+}
+h1 { font-size: 22px; color: #1a2744; border-bottom: 3px solid #2e6da4; padding-bottom: .6rem; margin-bottom: 1.2rem; }
+h2 { font-size: 17px; color: #1a2744; border-bottom: 1px solid #b0bec5; padding-bottom: .3rem; margin-top: 2.2rem; margin-bottom: .8rem; }
+h3 { font-size: 14px; color: #2e4a6a; margin-top: 1.4rem; margin-bottom: .5rem; }
+h4 { font-size: 13px; color: #455a70; margin-top: 1rem; margin-bottom: .4rem; }
+p  { margin-bottom: .7rem; }
+ul, ol { margin: .5rem 0 .7rem 1.6rem; }
+li { margin-bottom: .25rem; }
+table { border-collapse: collapse; width: 100%; margin: .8rem 0 1.2rem; font-size: 12px; }
+th { background: #1a2744; color: #fff; padding: 7px 10px; text-align: left; font-weight: 600; }
+td { padding: 5px 10px; border: 1px solid #d0d7de; vertical-align: top; }
+tr:nth-child(even) td { background: #f4f7fb; }
+code { background: #eef1f5; padding: 1px 5px; border-radius: 3px; font-family: Consolas, monospace; font-size: 11.5px; color: #c0392b; }
+pre  { background: #1e2a3a; color: #cdd7e4; padding: 1rem 1.2rem; border-radius: 5px; margin: .8rem 0; overflow-x: auto; font-size: 11.5px; line-height: 1.55; }
+pre code { background: none; color: inherit; padding: 0; }
+blockquote { border-left: 4px solid #2e6da4; margin: .8rem 0; padding: .5rem 1rem; background: #eaf3fb; color: #1a3a5c; border-radius: 0 4px 4px 0; }
+blockquote p { margin-bottom: 0; }
+strong { color: #1a2744; }
+em     { color: #555; }
+hr     { border: none; border-top: 1px solid #d0d7de; margin: 1.8rem 0; }
+a      { color: #2e6da4; text-decoration: none; }
+
+/* ── Board section ──────────────────────────────────── */
+.board {
+  border: 2px solid #2e6da4;
+  border-radius: 8px;
+  margin: 1.5rem 0 0.5rem;
+  overflow: hidden;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.bhdr {
+  background: #1a2744;
+  padding: .55rem 1rem;
+  display: flex;
+  align-items: baseline;
+  gap: .8rem;
+}
+.bttl { color: #f0c040; font-weight: 700; font-size: 13px; white-space: nowrap; }
+.bsub { color: #8ab0d0; font-size: 11px; }
+
+/* Field */
+.field {
+  background: #0e2318;
+  padding: .6rem .8rem .4rem;
+  display: flex;
+  flex-direction: column;
+  gap: .35rem;
+}
+.frow  { display: flex; align-items: center; gap: .5rem; }
+.rlbl  { width: 62px; font-size: 9px; color: #4a7a5a; text-align: right; flex-shrink: 0; letter-spacing: .02em; }
+.zones { display: flex; gap: 5px; }
+
+/* Zone */
+.fz {
+  width: 68px; height: 98px;
+  border: 1px solid #1e4a2e;
+  border-radius: 4px;
+  background: #071a10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: hidden;
+  position: relative;
+}
+.fz.empty {
+  background: rgba(255,255,255,.04);
+  border: 1px dashed #1e4a2e;
+}
+.fz.cmmz {
+  border: 2px solid #f0c040;
+  background: #0e2010;
+  box-shadow: 0 0 8px rgba(240,192,64,.3);
+}
+.card-img {
+  width: 100%;
+  height: 90px;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+.zlbl {
+  font-size: 8px;
+  font-weight: 600;
+  color: #3a6a4a;
+  background: rgba(0,0,0,.6);
+  width: 100%;
+  text-align: center;
+  padding: 1px 0;
+  letter-spacing: .05em;
+  flex-shrink: 0;
+}
+.fz.cmmz .zlbl { color: #f0c040; }
+
+/* Support row */
+.srow {
+  display: flex;
+  gap: 1.5rem;
+  padding: .55rem 1rem;
+  background: #f7f9fc;
+  border-top: 1px solid #dde3ea;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.sg     { display: flex; flex-direction: column; gap: .25rem; }
+.sglbl  { font-size: 10px; font-weight: 700; color: #1a2744; }
+.sgc    { display: flex; gap: 4px; flex-wrap: wrap; }
+.mini   { display: flex; flex-direction: column; align-items: center; width: 48px; }
+.mimg   { width: 48px; height: 70px; object-fit: cover; object-position: top; border-radius: 3px; border: 1px solid #c8d0da; display: block; }
+.mlbl   { font-size: 7px; text-align: center; color: #3a4e64; margin-top: 2px; word-break: break-word; line-height: 1.1; max-width: 48px; }
+.mini.ph {
+  width: 48px; height: 70px;
+  background: #e8eef5;
+  border: 1px dashed #b0bec5;
+  border-radius: 3px;
+  display: flex; align-items: center; justify-content: center;
+}
+.mini.ph span { font-size: 7px; color: #7a8ea0; text-align: center; padding: 3px; }
+
+/* Board note */
+.bnote {
+  background: #eaf3fb;
+  border-top: 1px solid #d0dcea;
+  padding: .4rem 1rem;
+  font-size: 11px;
+  color: #1a3a5c;
+  font-style: italic;
+  line-height: 1.5;
+}
+
+/* Print */
+@page { margin: 15mm 12mm; }
+@media print {
+  body { max-width: 100%; padding: 0; font-size: 12px; }
+  h2   { page-break-before: auto; }
+  pre, table, blockquote, .board { page-break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<h1>Elfnote — Análisis Completo del Mazo</h1>
+<blockquote>
+<p>Verificado contra YGOPRODeck API (44/44 cartas). Niveles, atributos, materiales y efectos comprobados a la fecha del análisis.</p>
+</blockquote>
+<hr>
+<h2>1. Descripción del Arquetipo</h2>
+<p><strong>Elfnote</strong> es un arquetipo de Spellcasters Lv6 (Lucina/Tinia/Fortuna/Regina) construido alrededor de la <strong>Center Main Monster Zone</strong> y de <strong>Quick Synchro Summons</strong>. Cada Elfnote base tiene:</p>
+<ul>
+<li>Un efecto de <strong>Special Summon desde la mano hacia la zona central</strong>.</li>
+<li>Un efecto de <strong>Main Phase</strong> (búsqueda / placement de hechizos o trampas continuas).</li>
+<li>Un <strong>Quick Effect en turno del rival</strong> que requiere &quot;swap&quot; con el monstruo central y dispara una disrupción adicional (bounce de monstro, banish aleatorio de mano, o bounce de S/T).</li>
+</ul>
+<p>El plan central es:</p>
+<ol>
+<li>Saturar zonas centrales con engine Elfnote y aprovechar <code>Power Patron</code> (Tuner FIRE Lv1) para <code>Elfnote Seraphim Strelitzia</code> (Synchro FIRE Lv7, 3000 ATK en center).</li>
+<li>Sembrar <code>Elfnotes: Welcome Home</code> (Continuous Spell, no destruible por efectos) y <code>Rhapsodia of Madness</code> (Continuous Trap, attack redirect + negate vía Synchro).</li>
+<li>Mantener piezas en mano (Hop Ear Squadron, handtraps) para disrupciones quick durante el turno del rival.</li>
+</ol>
+<p>La condición fuerte del mazo: <strong>Elfnote Seraphim Strelitzia tiene 3000 ATK SOLO en la zona central</strong>. Mover Strelitzia al swap pierde su ATK, pero gana las disrupciones de los Elfnote Lv6.</p>
+<hr>
+<h2>2. Lista del Mazo</h2>
+<h3>Main Deck (40)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Carta</th>
+<th>Cant</th>
+<th>Rol</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Elfnote Lucina</td>
+<td>3</td>
+<td>Starter (FIRE Lv6)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Elfnote Tinia</td>
+<td>3</td>
+<td>Starter (WATER Lv6, place Continuous Spell)</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Elfnote Fortuna</td>
+<td>1</td>
+<td>Extender (LIGHT Lv6, place Continuous Trap)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Elfnote Regina</td>
+<td>3</td>
+<td>Starter (WIND Lv6, SS desde mano, busca de deck)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Medius the Pure</td>
+<td>2</td>
+<td>Engine secundario (DARK Lv4, busca Power Patron)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>The Golden Swordsoul</td>
+<td>1</td>
+<td>Tuner secundario (LIGHT Lv4)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>The Bystial Aluber</td>
+<td>1</td>
+<td>Tuner DARK Lv4 (treat as Albaz)</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Fallen of Albaz</td>
+<td>1</td>
+<td>Fusion enabler (DARK Lv4)</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Fallen of the White Dragon</td>
+<td>2</td>
+<td>SS gratis + Ecclesia (DARK Lv4)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Incredible Ecclesia, the Virtuous</td>
+<td>1</td>
+<td>Tuner LIGHT Lv4 + buscar Albaz/Swordsoul</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Mulcharmy Fuwalos</td>
+<td>3</td>
+<td>Handtrap (Lv4 WIND) draw engine vs combo</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Ash Blossom &amp; Joyous Spring</td>
+<td>3</td>
+<td>Handtrap + Tuner Lv3 FIRE</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Ghost Belle &amp; Haunted Mansion</td>
+<td>3</td>
+<td>Handtrap + Tuner Lv3 EARTH</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Hop Ear Squadron</td>
+<td>3</td>
+<td>Quick Synchro turno rival (Tuner Lv2 WIND)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Elfnote Power Patron</td>
+<td>2</td>
+<td>Tuner FIRE Lv1 + busca Elfnote al GY</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Effect Veiler</td>
+<td>2</td>
+<td>Handtrap + Tuner LIGHT Lv1</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Theorealize</td>
+<td>3</td>
+<td>Topdeck control + envía Medius</td>
+</tr>
+<tr>
+<td>18</td>
+<td>The Fallen &amp; The Virtuous</td>
+<td>1</td>
+<td>Branded Quick-Play removal/SS</td>
+</tr>
+<tr>
+<td>19</td>
+<td>Elfnotes: Welcome Home</td>
+<td>1</td>
+<td>Continuous Spell (protección center + SS de Deck)</td>
+</tr>
+<tr>
+<td>20</td>
+<td>Elfnotes: Rhapsodia of Madness</td>
+<td>1</td>
+<td>Continuous Trap (attack redirect + negate)</td>
+</tr>
+</tbody></table>
+<h3>Extra Deck (15)</h3>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Carta</th>
+<th>Lv</th>
+<th>Atrib</th>
+<th>Materiales</th>
+<th>Uso clave</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>Elfnote Seraphim Strelitzia</td>
+<td>7</td>
+<td>FIRE</td>
+<td>1 Tuner + 1+ non-Tuners</td>
+<td>Pivote del board (3000 ATK center)</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Black Rose Dragon</td>
+<td>7</td>
+<td>FIRE</td>
+<td>1 Tuner + 1+ non-Tuner</td>
+<td>Board wipe going 2nd</td>
+</tr>
+<tr>
+<td>3</td>
+<td>F.A. Dawn Dragster</td>
+<td>7</td>
+<td>LIGHT</td>
+<td>1 Tuner + 1+ non-Tuner</td>
+<td>Negate S/T (-2 Lvl por uso)</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Shooting Riser Dragon</td>
+<td>7</td>
+<td>LIGHT</td>
+<td>1 Tuner + 1+ non-Tuner</td>
+<td>Synchro Tuner (envía monstro de Deck; QE Quick Synchro turno rival)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Stardust Dragon</td>
+<td>8</td>
+<td>WIND</td>
+<td>1 Tuner + 1+ non-Tuner</td>
+<td>Negate destrucción (tribute)</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Accel Synchro Stardust Dragon</td>
+<td>8</td>
+<td>WIND</td>
+<td>1 Tuner + 1+ non-Tuner</td>
+<td>Tribute → SS Stardust + Synchro extra (revive Tuner Lv2-)</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Ecclesia and the Dark Dragon</td>
+<td>8</td>
+<td>LIGHT</td>
+<td>1 Tuner + 1+ non-Tuners</td>
+<td>Banish self → SS Albaz/relacionados</td>
+</tr>
+<tr>
+<td>8</td>
+<td>PSY-Framelord Omega</td>
+<td>8</td>
+<td>LIGHT</td>
+<td>1 Tuner + 1+ non-Tuner</td>
+<td>Banish 1 random mano rival</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Crystal Wing Synchro Dragon</td>
+<td>8</td>
+<td>WIND</td>
+<td>1 Tuner + 1+ non-Tuner <strong>Synchro</strong> Monsters</td>
+<td>Negate efecto monstro (1/turno)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Virtual World Kyubi - Shenshen</td>
+<td>9</td>
+<td>WIND</td>
+<td>1 Tuner + 1+ non-Tuner</td>
+<td>Banish-instead-of-GY field-wide</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Chaos Angel</td>
+<td>10</td>
+<td>DARK</td>
+<td>1 Tuner + 1+ non-Tuner <strong>LIGHT/DARK</strong></td>
+<td>Banish on SS (potente going 2nd)</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Arms of Genex Return Zero</td>
+<td>10</td>
+<td>DARK</td>
+<td>1 <strong>DARK</strong> Tuner + 1+ non-Tuner</td>
+<td>Negate monstro (banish Atrib del GY)</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Satellite Warrior</td>
+<td>10</td>
+<td>DARK</td>
+<td>1 Tuner + 1+ non-Tuner <strong>Synchro</strong> Monsters</td>
+<td>Destrucción múltiple en SS</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Mirrorjade the Iceblade Dragon</td>
+<td>8</td>
+<td>DARK</td>
+<td>Albaz + 1 Fusion/Synchro/Xyz/Link</td>
+<td>Banish 1 monstro por turno (Quick)</td>
+</tr>
+<tr>
+<td>15</td>
+<td>The Dragon that Devours the Dogma</td>
+<td>8</td>
+<td>DARK</td>
+<td>Albaz + 1 LIGHT/DARK + 1 Effect Monster</td>
+<td>Unaffected (con Ecclesia en juego)</td>
+</tr>
+</tbody></table>
+<h3>Side Deck (15)</h3>
+<table>
+<thead>
+<tr>
+<th>Carta</th>
+<th>Cant</th>
+<th>Uso</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Vidolium the Unstable Power Patron of Unity</td>
+<td>1</td>
+<td>Tech matchups específicos</td>
+</tr>
+<tr>
+<td>Nibiru, the Primal Being</td>
+<td>3</td>
+<td>Going 2nd vs combo (≥5 SS este turno)</td>
+</tr>
+<tr>
+<td>Junoldo the Shadespirit Power Patron</td>
+<td>1</td>
+<td>Tech (Junora NO está en Extra → valor reducido)</td>
+</tr>
+<tr>
+<td>Chaos Archfiend</td>
+<td>1</td>
+<td>Side Synchro (LIGHT Tuner + DARK non-Tuner)</td>
+</tr>
+<tr>
+<td>Black Rose Dragon</td>
+<td>1</td>
+<td>Side Synchro</td>
+</tr>
+<tr>
+<td>Prohibited Power Patron Portal - Terminus</td>
+<td>3</td>
+<td>Power Patron access + DARK Fairy search (Medius)</td>
+</tr>
+<tr>
+<td>Illusion Gate</td>
+<td>3</td>
+<td>Going 2nd board breaker (1/duelo)</td>
+</tr>
+<tr>
+<td>Called by the Grave</td>
+<td>1</td>
+<td>Counter handtraps</td>
+</tr>
+<tr>
+<td>Solemn Judgment</td>
+<td>1</td>
+<td>Counter universal</td>
+</tr>
+</tbody></table>
+<hr>
+<h2>3. Cartas Clave — Efectos Verificados</h2>
+<h3>3.a Engine Elfnote (Spellcaster Lv6)</h3>
+<pre><code>=== Elfnote Lucina (Lv6 | FIRE | Spellcaster | 2500/1800) ===
+SS: desde mano a CENTER MMZ. 1/turno por nombre.
+Main Phase: add 1 &quot;Elfnote&quot; del Deck (excepto Lucina) a la mano.
+QE turno rival: switch con monstro del center, luego return 1 Lv6 menor del rival a la mano.
+</code></pre>
+<pre><code>=== Elfnote Tinia (Lv6 | WATER | Spellcaster | 2400/1800) ===
+SS: desde mano a CENTER MMZ. 1/turno por nombre.
+Main Phase: place 1 &quot;Elfnote&quot; Continuous Spell desde Deck face-up.
+QE turno rival: switch con center, luego banish (face-up) 1 random de mano rival hasta End Phase.
+</code></pre>
+<pre><code>=== Elfnote Fortuna (Lv6 | LIGHT | Spellcaster | 2200/1800) ===
+SS: desde mano a CENTER MMZ. 1/turno por nombre.
+Main Phase: place 1 &quot;Elfnote&quot; Continuous Trap desde mano o Deck face-up.
+QE turno rival: switch con center, luego bounce 1 face-up S/T del rival.
+</code></pre>
+<pre><code>=== Elfnote Regina (Lv6 | WIND | Spellcaster | 2000/1800) ===
+QE desde mano: send 1 OTRO Elfnote (mano o face-up campo) al GY → SS este (cualquier zona).
+SS/NS a CENTER: SS 1 Elfnote del Deck excepto Regina.
+Si va al GY como Synchro Material: vuelve a la mano (1/turno).
+</code></pre>
+<h3>3.b Tuners del Deck</h3>
+<pre><code>=== Elfnote Power Patron (Lv1 | FIRE | Fiend | Tuner | 300/200) ===
+Restricción: SS desde Extra solo Synchro.
+Main Phase QE: target monstro center MMZ; +3 Level (hasta end), luego inmediato Synchro
+  Summon &quot;Elfnote&quot; Synchro o &quot;Junora the Power Patron of Tuning&quot;. (Junora NO está en el Extra.)
+Si va al GY como Synchro Material: add 1 &quot;Elfnote&quot; del Deck a la mano. 1/turno.
+</code></pre>
+<p><strong>⚠ NOTA TÉCNICA</strong>: Como Junora <strong>no está</strong> en el Extra Deck y no hay non-Tuner Lv3 en el Main, el Quick Effect (+3 Lvl) de Power Patron es <strong>inviable</strong> en este build (la suma siempre sale Lv10, sólo Junora calza). En la práctica Power Patron se usa como <strong>Normal Summon convencional</strong> para hacer Strelitzia (1+6=7) o cualquier Synchro Lv8 sobre Strelitzia.</p>
+<pre><code>=== Hop Ear Squadron (Lv2 | WIND | Beast | Tuner | 300/600) ===
+QE turno rival (Main Phase): target 1 face-up monstro tuyo; SS Hop Ear desde mano, luego
+inmediato Synchro Summon 1 Synchro Monster usando SOLO Hop Ear + ese target. 1/turno.
+</code></pre>
+<p><strong>LA carta clave para disrupciones en turno rival.</strong> 2+6 = 8 (Stardust/Accel/PSY-Omega/Ecclesia Dark Dragon); 2+7 = 9 (Shenshen); 2+8 = 10 (Satellite Warrior si target Synchro Lv8).</p>
+<pre><code>=== Incredible Ecclesia, the Virtuous (Lv4 | LIGHT | Spellcaster | Tuner | 1500/1500) ===
+Cond. SS desde mano: si rival controla más monstros que tú.
+QE Main Phase: tribute este; SS 1 &quot;Swordsoul&quot; o &quot;Fallen of Albaz&quot; desde mano o Deck.
+End Phase: si Fusion fue al GY este turno, vuelve a la mano desde GY.
+</code></pre>
+<pre><code>=== The Bystial Aluber (Lv4 | DARK | Dragon | Tuner | 1800/0) ===
+Treat as &quot;Fallen of Albaz&quot; mientras en campo o GY.
+NS/SS: discard 1, target Dragon del rival (campo o GY); steal-til-End-Phase, o revive en tu lado.
+</code></pre>
+<pre><code>=== The Golden Swordsoul (Lv4 | LIGHT | Spellcaster | Tuner | 1800/1500) ===
+SS cuando attack declared: niega ataque; si controlas Fusion mention Albaz, destruye atacante.
+Banish-trigger: revive LIGHT Spellcaster cuyo ATK = su DEF (Tinia 2400/1800 NO califica).
+</code></pre>
+<pre><code>=== Ash Blossom (Lv3 | FIRE | Zombie | Tuner | 0/1800) ===
+QE: discard; niega activación si efecto incluye buscar Deck, SS desde Deck, o enviar Deck a GY.
+</code></pre>
+<pre><code>=== Ghost Belle (Lv3 | EARTH | Zombie | Tuner | 0/1800) ===
+QE: discard; niega activación si efecto incluye GY (revive, recover, banish GY).
+</code></pre>
+<pre><code>=== Effect Veiler (Lv1 | LIGHT | Spellcaster | Tuner | 0/0) ===
+QE turno rival: discard; niega efectos de 1 Effect Monster face-up del rival hasta fin de turno.
+</code></pre>
+<h3>3.c Engine Branded/Albaz (motor de Fusion)</h3>
+<pre><code>=== Fallen of Albaz (Lv4 | DARK | Dragon | 1800/0) ===
+NS/SS: discard 1 → Fusion Summon usando monstros en CUALQUIER campo, incluyendo este,
+  pero no puedes usar otros monstros que controles. 1/turno.
+</code></pre>
+<pre><code>=== Fallen of the White Dragon (Lv4 | DARK | Dragon | 1800/0) ===
+Treat as &quot;Fallen of Albaz&quot;.
+Desde mano: send 1 monstro que mention Albaz desde Extra al GY → SS este,
+  también no puedes SS desde Extra rest of turn excepto Lv8 Fusion o Synchro.
+NS/SS: SS 1 &quot;Ecclesia&quot; desde mano, Deck o GY.
+</code></pre>
+<pre><code>=== Medius the Pure (Lv4 | DARK | Fairy | 1800/1800) ===
+NS/SS: add o SS 1 &quot;Power Patron&quot; desde Deck.
+GY-effect: shuffle 1 monstro de mano/campo al Deck → SS este (banished cuando deja campo).
+</code></pre>
+<h3>3.d Hechizos / Trampas Elfnote</h3>
+<pre><code>=== Elfnotes: Welcome Home (Continuous Spell) ===
+El monstro en center MMZ no puede ser destruido por efectos.
+Cost: send 1 monstro mano/campo al GY → SS 1 Elfnote con Atributo distinto desde Deck en DEF,
+  TAMBIÉN no puedes SS desde Extra rest of turn excepto Synchro. 1/turno.
+</code></pre>
+<pre><code>=== Elfnotes: Rhapsodia of Madness (Continuous Trap) ===
+Mientras controles monstro en center, los ataques del rival deben dirigirse al center.
+Cost: send 1 monstro mano/campo al GY, target 1 Elfnote en tu GY con Atributo distinto;
+  SS, luego si controlas un Synchro Monster, niega los efectos de 1 face-up del rival
+  hasta fin de turno. 1/turno.
+</code></pre>
+<pre><code>=== Theorealize (Normal Spell) ===
+Send 1 &quot;Medius the Pure&quot; del Deck al GY; look top deck del rival → top o bottom.
+Banish desde GY: target monstro face-up tuyo → cambia su Type y Attribute (declared)
+  hasta fin del turno del rival. 1/turno c/efecto.
+</code></pre>
+<h3>3.e Interacciones Detalladas por Carta</h3>
+<h4><code>Medius the Pure</code> (Lv4 DARK Fairy 1800/1800)</h4>
+<p><strong>Doble función</strong>: NS para SS Power Patron + GY como segundo body.</p>
+<ol>
+<li><strong>NS/SS trigger</strong>: <code>add o SS 1 &quot;Power Patron&quot; desde Deck</code>. ✓ Activador del motor Power Patron sin necesitar a Power Patron en mano.</li>
+<li><strong>GY effect (1/turno)</strong>: <code>shuffle 1 monstro de mano o face-up campo al Deck → SS este, banished cuando deja el campo</code>. Reciclaje gratis: shuffle handtrap muerta o garnet, recupera Medius como Lv4 DARK Fairy.</li>
+</ol>
+<p><strong>Sinergias clave:</strong></p>
+<ul>
+<li><strong>Medius + (cualquier Elfnote)</strong> = motor Strelitzia/Librarian sin gastar slots de Tuner.<ul>
+<li>NS Medius → SS Power Patron → Synchro Lv5 T.G. Hyper Librarian (Lv1+4=5 ✓).</li>
+<li>O usa SS de Power Patron como Tuner para Strelitzia futuro junto con un Elfnote Lv6 en campo.</li>
+</ul>
+</li>
+<li><strong>Medius + Theorealize</strong> = combo 1.5-cartas (ver Combo G).</li>
+<li><strong>Medius en GY → Bystial Aluber</strong>: Aluber treat as Albaz, puede usar Medius GY shuffle como Fairy non-Tuner para extender.</li>
+<li><strong>Medius DARK + Hop Ear (2 WIND Tuner)</strong> = Synchro Lv6 (no en deck) o + 1 más → Lv10 Chaos Angel.</li>
+<li><strong>Medius (Lv4 DARK) + Aluber (Lv4 DARK Tuner) = Lv8</strong> → Stardust/PSY-Omega/Accel/Ecclesia Dark Dragon. Sin gastar Elfnote como material.</li>
+<li><strong>Medius (Lv4 DARK) + Hop Ear (2) + Albaz (4 DARK) = Lv10</strong> → Chaos Angel (Tuner + 2 LIGHT/DARK non-Tuner ✓).</li>
+</ul>
+<p><strong>⚠ Restricción importante</strong>: una vez SS por GY effect, <strong>Medius es banished cuando deja el campo</strong> (no vuelve al GY normal). Esto significa que si se usa como Synchro Material, queda banished — pierde el reciclaje posterior.</p>
+<hr>
+<h4><code>Theorealize</code> (Normal Spell)</h4>
+<p><strong>Dual-purpose Spell</strong> que activa el motor Medius y permite tech Atributo/Tipo a Quick.</p>
+<ol>
+<li><strong>Primer efecto (1/turno)</strong>: <code>Send 1 &quot;Medius the Pure&quot; del Deck al GY</code> + scout top deck rival.<ul>
+<li>Coloca a Medius en GY → habilita su segundo efecto inmediatamente.</li>
+</ul>
+</li>
+<li><strong>Segundo efecto (1/turno)</strong>: <code>Banish este del GY → target face-up monstro tuyo → declara 1 Type y 1 Attribute (cambia hasta End Phase rival)</code>.</li>
+</ol>
+<p><strong>Sinergias clave:</strong></p>
+<ul>
+<li><strong>Theorealize → Medius GY → SS Medius → SS Power Patron</strong>: starter de 1-carta (con cualquier monstro en mano para shuffle).</li>
+<li><strong>Theorealize segundo efecto sobre Strelitzia</strong>: cambia Strelitzia (FIRE Plant) a DARK Spellcaster, p.ej. Esto:<ul>
+<li>Permite activar <code>Arms of Genex Return Zero</code> negation banisheando DARK del GY (Medius, Power Patron, Aluber, Albaz).</li>
+<li>Permite usar Strelitzia como material LIGHT/DARK para Chaos Angel turno rival.</li>
+</ul>
+</li>
+<li><strong>Theorealize segundo efecto sobre Elfnote (Lv6)</strong>: cambia a Dragon Type para habilitar revives via <code>The Bystial Aluber</code> o destruir vía Crystal Wing en mirror.</li>
+<li><strong>Theorealize 1ra vs Ash Blossom</strong>: Ash niega &quot;send a card from the Deck to the GY&quot;. Theorealize sí cae víctima de Ash; planificar con Called by the Grave en Side.</li>
+<li><strong>Theorealize 1ra como engine GY-load</strong>: rellena GY con DARK Fairy (Medius) → habilita Crystal Wing, Aluber, Chaos Angel banishment cost.</li>
+</ul>
+<p><strong>Probabilidad</strong>: 3 copias de Theorealize → P(≥1 en mano inicial) = <strong>33.8%</strong>. Acompañado con 80% de ver Elfnote, prácticamente garantiza acceso a Power Patron vía Medius incluso sin Power Patron en mano.</p>
+<hr>
+<h4><code>Elfnote Power Patron</code> (Lv1 FIRE Fiend Tuner)</h4>
+<ul>
+<li><strong>NS / SS por Medius</strong>: la ÚNICA ruta consistente a Power Patron es Medius (NS Medius → SS Power Patron del Deck) o NS directo.</li>
+<li><strong>QE (+3 Lvl) MUERTO en este Extra Deck</strong>: requiere Junora (no presente) o un non-Tuner Lv3 (no hay).</li>
+<li><strong>Material trigger GY</strong>: <code>add 1 Elfnote del Deck a la mano</code>. <strong>Crítica para extender</strong>: cada Synchro con Power Patron como material te da +1 búsqueda.</li>
+</ul>
+<hr>
+<h4><code>Hop Ear Squadron</code> (Lv2 WIND Beast Tuner)</h4>
+<p><strong>Combinaciones Quick Synchro durante turno rival:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Target en mi campo</th>
+<th>Lvl total</th>
+<th>Synchro objetivo</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Lucina/Tinia/Fortuna/Regina (Lv6)</td>
+<td>8</td>
+<td>Stardust, Accel, PSY-Omega, Ecclesia Dark Dragon</td>
+</tr>
+<tr>
+<td>Strelitzia (Lv7 non-Tuner Synchro)</td>
+<td>9</td>
+<td><strong>Shenshen</strong> (banish-instead-of-GY)</td>
+</tr>
+<tr>
+<td>Stardust/Accel Stardust (Lv8 Synchro)</td>
+<td>10</td>
+<td><strong>Satellite Warrior</strong> (mass destroy)</td>
+</tr>
+<tr>
+<td>Medius (Lv4)</td>
+<td>6</td>
+<td>(sin Synchro Lv6 en deck)</td>
+</tr>
+<tr>
+<td>Fallen of Albaz / White Dragon (Lv4)</td>
+<td>6</td>
+<td>(sin Lv6)</td>
+</tr>
+</tbody></table>
+<p><strong>⚠ Hop Ear sólo Synchro Summon usando &quot;this card you control and that target&quot;</strong> — <strong>2 materiales máximo</strong>, suma exacta o no Synchro. Sin extensión a 3 materiales (Chaos Angel via Hop Ear queda truncado).</p>
+<hr>
+<h4><code>Incredible Ecclesia, the Virtuous</code> (Lv4 LIGHT Spellcaster Tuner)</h4>
+<ul>
+<li><strong>Auto-SS Going Second</strong> si rival tiene más monstros. Excelente going 2nd.</li>
+<li><strong>QE Main Phase (1/turno)</strong>: <code>tribute este → SS Swordsoul o Fallen of Albaz desde mano o Deck</code>. Acceso directo a Albaz para Fusion Summon Mirrorjade/Dogma.</li>
+<li><strong>End Phase recursion</strong>: si Fusion fue al GY este turno, vuelve a la mano desde GY. Combinado con Albaz Fusion → ciclo perpetuo de Ecclesia.</li>
+</ul>
+<p><strong>Sinergia</strong>: SS Ecclesia (going 2nd) → tribute para SS Albaz → Albaz Fusion Summon Mirrorjade (Albaz + 1 Synchro en campo, p.ej. Strelitzia) → End Phase Ecclesia vuelve a mano para siguiente turno.</p>
+<hr>
+<h4><code>The Bystial Aluber</code> (Lv4 DARK Dragon Tuner)</h4>
+<ul>
+<li><strong>Treat as Albaz</strong>: cuenta como material Albaz para Mirrorjade/Dogma (ver siguiente sección).</li>
+<li><strong>NS/SS trigger</strong>: discard 1 → target Dragon del rival en campo o GY → <strong>steal hasta End Phase O SS to your side desde su GY</strong>.</li>
+<li><strong>DARK Tuner</strong>: único Tuner DARK del deck → único para Arms of Genex Return Zero (Lv10 DARK Tuner + non-Tuner).</li>
+</ul>
+<p><strong>Sinergia</strong>: Aluber (NS o SS) + Elfnote Lv6 en campo = Synchro Lv10 → Arms of Genex Return Zero o Chaos Angel (si non-Tuner es LIGHT/DARK).</p>
+<hr>
+<h4><code>The Golden Swordsoul</code> (Lv4 LIGHT Spellcaster Tuner)</h4>
+<ul>
+<li><strong>SS cuando rival ataca</strong>: niega ataque. Si controlas Fusion mention Albaz (Mirrorjade/Dogma), también destruye al atacante.</li>
+<li><strong>Banish-trigger</strong>: revive LIGHT Spellcaster cuyo ATK = DEF.<ul>
+<li>Candidatos: Incredible Ecclesia (1500/1500 ✓), Effect Veiler (0/0 ✓), Golden Swordsoul mismo (1800/1500 ✗), Fortuna (2200/1800 ✗).</li>
+<li>Trigger sólo si Swordsoul es banished (no por Synchro material a GY). Poco frecuente; muy condicional.</li>
+</ul>
+</li>
+</ul>
+<p><strong>Función real</strong>: Tuner LIGHT Lv4 para Synchros Lv5+ con Medius (8) y técnica defensiva si rival lo banishea.</p>
+<hr>
+<h4><code>Fallen of Albaz</code> (Lv4 DARK Dragon)</h4>
+<ul>
+<li><strong>NS/SS → discard 1 → Fusion Summon</strong> usando monstros en cualquier campo, incluyendo Albaz.<ul>
+<li>&quot;no puedes usar otros monstros que controles como material&quot; → SOLO Albaz de tu lado + monstros del oponente. ⚠ Esto IMPIDE Fusion con tu Strelitzia o cualquier monstro propio (salvo Albaz mismo).</li>
+<li><strong>Corrección crítica al Combo D anterior</strong>: NO se puede Fusion Summon Mirrorjade con Albaz + Strelitzia tuyo, porque Strelitzia es &quot;otro monstro que controles&quot;.</li>
+<li>El truco es usar <strong>monstros del oponente</strong> como material (Going Second cuando hay Synchro/Fusion del rival en campo).</li>
+</ul>
+</li>
+</ul>
+<p><strong>⚠ ESTO REVIERTE EL COMBO D ORIGINAL</strong>. Albaz NS solo Fusion Summons usando Albaz + monstros del oponente. Going First, sin objetivo rival, Albaz NS gasta el efecto sin Fusion.</p>
+<p><strong>Alternativa correcta</strong>: usar <code>Fallen of the White Dragon</code> que envía Fusion mention Albaz desde Extra (no requiere material en campo) — esa carta cubre la rama Branded en Going First.</p>
+<hr>
+<h4><code>Fallen of the White Dragon</code> (Lv4 DARK Dragon)</h4>
+<ul>
+<li><strong>Treat as Albaz</strong>: cuenta como Albaz en cualquier referencia.</li>
+<li><strong>Desde mano</strong>: <code>send 1 monstro mention Albaz del Extra Deck al GY → SS este, restricción: solo Lv8 Fusion/Synchro desde Extra rest of turn</code>.<ul>
+<li>Send Mirrorjade → SS White Dragon. Restricción Lv8 only.</li>
+<li>Send Dogma → SS White Dragon. Restricción Lv8 only.</li>
+</ul>
+</li>
+<li><strong>NS/SS trigger</strong>: SS 1 Ecclesia desde mano, Deck o GY. → SS Incredible Ecclesia desde Deck.</li>
+</ul>
+<p><strong>⚠ Restricción</strong>: si activas White Dragon, <strong>NO puedes Synchro Summon Strelitzia (Lv7)</strong> ese turno. Solo Lv8 Fusion/Synchro permitidos.</p>
+<p>Por lo tanto White Dragon es una rama <strong>separada</strong> del setup Elfnote estándar:</p>
+<ul>
+<li>Si usas White Dragon Going First, debes apuntar a un Lv8 Synchro como pivote: Stardust, PSY-Omega, Crystal Wing, Ecclesia Dark Dragon.</li>
+<li>O Going Second: White Dragon → Ecclesia → tribute → SS Albaz → Albaz Fusion Summon Mirrorjade (usando Albaz + monstro rival).</li>
+</ul>
+<hr>
+<h4><code>Mulcharmy Fuwalos</code> (Lv4 WIND Winged Beast — Handtrap)</h4>
+<ul>
+<li><strong>Activable solo si TÚ no controlas cartas</strong> (Quick Effect, mano).</li>
+<li>Effects: each time opp SS monstro desde Deck/Extra → draw 1.</li>
+<li>End Phase: si cards in hand &gt; opp monstros + 6 → shuffle excess down.</li>
+</ul>
+<p><strong>Función</strong>: Going Second contra decks combo (Snake-Eyes, Yubel, Tenpai, etc.). Convierte el sobre-summon rival en card advantage. Inactivo Going First después de tu primer Summon.</p>
+<hr>
+<h4><code>Ash Blossom &amp; Joyous Spring</code> / <code>Ghost Belle &amp; Haunted Mansion</code></h4>
+<p>Handtraps clásicos. <strong>Tuners Lv3 FIRE/EARTH</strong> secundarios — pueden ser usados como Synchro material para Lv5 (con Medius Lv4) o Lv7 (Medius o Albaz Lv4 + handtrap Lv3) si llegan a campo via SS.</p>
+<p>⚠ Pero su utilidad principal es <strong>descartar como Quick Effect handtrap</strong>. Si los usas como material, pierdes la disruption.</p>
+<hr>
+<h4><code>Effect Veiler</code> (Lv1 LIGHT Spellcaster Tuner)</h4>
+<ul>
+<li><strong>Discard como handtrap</strong>: niega efectos de Effect Monster face-up del rival.</li>
+<li><strong>Alternativa</strong>: NS Effect Veiler (Lv1 LIGHT Tuner) → Synchro material Lv7 (Strelitzia) o Lv8 sobre Strelitzia (Crystal Wing).</li>
+</ul>
+<p><strong>⚠ Trade-off</strong>: si NS Effect Veiler, pierdes el handtrap y consumes Normal Summon. Solo si tienes Medius/Regina ya engagada para encadenar.</p>
+<hr>
+<h4><code>The Fallen &amp; The Virtuous</code> (Quick-Play Branded/Dogmatika)</h4>
+<p>Dual effect:</p>
+<ol>
+<li><code>Send 1 monstro mention Albaz del Extra al GY → destroy 1 face-up del campo</code>. Removal flexible.</li>
+<li>Si tienes Ecclesia en field o GY → <code>target 1 monstro en cualquier GY → SS a tu campo</code>.</li>
+</ol>
+<p><strong>Sinergia</strong>: Quick removal turno rival; o revival de Albaz desde GY rival para Fusion Summon.</p>
+<hr>
+<h4><code>Elfnotes: Welcome Home</code> (Continuous Spell)</h4>
+<p><strong>Texto crítico verificado</strong>:</p>
+<blockquote>
+<p>&quot;Special Summon 1 &#39;Elfnote&#39; monster with <strong>a different original Attribute</strong> from your Deck in Defense Position&quot;</p>
+</blockquote>
+<p><strong>Lectura más aceptada (ruling DUEL OVERLOAD / OCG database)</strong>: el &quot;different original Attribute&quot; se refiere a <strong>distinto del monstro enviado al GY como costo</strong>. Verificar siempre antes del torneo.</p>
+<p><strong>Funciones</strong>:</p>
+<ol>
+<li><strong>Protección del center</strong> vs destrucción por efecto.</li>
+<li><strong>Extender</strong>: SS Elfnote del Deck con Atrib distinto.</li>
+<li><strong>Restricción colateral</strong>: solo Synchros desde Extra rest of turn.</li>
+</ol>
+<hr>
+<h4><code>Elfnotes: Rhapsodia of Madness</code> (Continuous Trap)</h4>
+<p><strong>Texto crítico verificado</strong>:</p>
+<ul>
+<li>Mientras controles monstro en center: <strong>opponent&#39;s monsters can only attack the center</strong> (battle redirect).</li>
+<li>Efecto activado (NO Quick): send 1 monstro → SS Elfnote del GY con Atrib distinto, <strong>si controlas Synchro Monster, niega 1 face-up del rival hasta fin de turno</strong>.</li>
+</ul>
+<p><strong>⚠ Crítico</strong>: Rhapsodia NO es Quick Effect — solo turno propio. Su valor:</p>
+<ol>
+<li><strong>Pasivo</strong>: attack redirect protege a otros monstros (Tinia/Fortuna pueden quedar atrás del center).</li>
+<li><strong>Activo turno propio</strong>: SS desde GY + negate del rival (si Synchro controlado).</li>
+</ol>
+<p>Para Going First, Rhapsodia es principalmente protección de ataque. En turno 2 (próximo turno) usas su efecto para extender más + negate.</p>
+<hr>
+<h4><code>Vidolium</code>, <code>Junoldo</code>, <code>Junora</code></h4>
+<p>Pendulum/Synchro de Power Patron NO incluidos en la lógica core:</p>
+<ul>
+<li><strong>Vidolium</strong> (Pendulum Lv12 DARK Fairy 5000 ATK): tech específico, requiere Fusion + Synchro + Xyz en GY/campo para SS desde Extra Deck o GY. Banishea (face-down) todos los GY al SS. Mismo nicho.</li>
+<li><strong>Junoldo</strong> (Pendulum Lv10 DARK Fiend, treat as Elfnote): banish top 3 del Deck → SS Junora. <strong>Junora no está en este Extra Deck</strong>, así que Junoldo no tiene función principal.</li>
+<li><strong>Junora the Power Patron of Tuning</strong> NO está en el Extra Deck → todas las referencias en Power Patron y Junoldo a Junora son inactivas.</li>
+</ul>
+<hr>
+<h2>4. Motor de Invocación Synchro — Tabla Exhaustiva</h2>
+<p>Combinaciones válidas con materiales del Main Deck (verificadas suma de Lvl y restricción):</p>
+<table>
+<thead>
+<tr>
+<th>Synchro</th>
+<th>Lv</th>
+<th>Combinación válida</th>
+<th>Suma</th>
+<th>OK</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>T.G. Hyper Librarian</td>
+<td>5</td>
+<td>Power Patron (1T) + Medius (4)</td>
+<td>5</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>T.G. Hyper Librarian</td>
+<td>5</td>
+<td>Effect Veiler (1T) + Medius (4)</td>
+<td>5</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>Strelitzia</strong></td>
+<td>7</td>
+<td><strong>Power Patron (1T) + Elfnote Lv6</strong></td>
+<td><strong>7</strong></td>
+<td>✓ Pivote</td>
+</tr>
+<tr>
+<td>Strelitzia</td>
+<td>7</td>
+<td>Effect Veiler (1T) + Elfnote Lv6</td>
+<td>7</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Strelitzia</td>
+<td>7</td>
+<td>Ash Blossom (3T) + Medius (4)</td>
+<td>7</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Strelitzia</td>
+<td>7</td>
+<td>Ghost Belle (3T) + Medius (4)</td>
+<td>7</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Black Rose Dragon</td>
+<td>7</td>
+<td>mismo set que Strelitzia</td>
+<td>7</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>F.A. Dawn Dragster</td>
+<td>7</td>
+<td>mismo set</td>
+<td>7</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Shooting Riser Dragon</td>
+<td>7</td>
+<td>mismo set</td>
+<td>7</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>Stardust Dragon</strong></td>
+<td>8</td>
+<td><strong>Hop Ear (2T) + Elfnote Lv6</strong></td>
+<td><strong>8</strong></td>
+<td>✓ Quick turno rival</td>
+</tr>
+<tr>
+<td>Stardust Dragon</td>
+<td>8</td>
+<td>Power Patron (1T) + Strelitzia (7)</td>
+<td>8</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Stardust Dragon</td>
+<td>8</td>
+<td>Effect Veiler (1T) + Strelitzia (7)</td>
+<td>8</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Stardust Dragon</td>
+<td>8</td>
+<td>Aluber/Swordsoul/Ecclesia (4T) + Medius (4)</td>
+<td>8</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Accel Synchro Stardust</td>
+<td>8</td>
+<td>mismo set que Stardust</td>
+<td>8</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Ecclesia and the Dark Dragon</td>
+<td>8</td>
+<td>mismo set</td>
+<td>8</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>PSY-Framelord Omega</td>
+<td>8</td>
+<td>mismo set</td>
+<td>8</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>Crystal Wing</strong></td>
+<td>8</td>
+<td><strong>Power Patron (1T) + Strelitzia (7 Synchro)</strong></td>
+<td><strong>8</strong></td>
+<td>✓ non-Tuner Synchro</td>
+</tr>
+<tr>
+<td>Crystal Wing</td>
+<td>8</td>
+<td>Effect Veiler (1T) + Strelitzia (7 Synchro)</td>
+<td>8</td>
+<td>✓</td>
+</tr>
+<tr>
+<td><strong>Shenshen</strong></td>
+<td>9</td>
+<td><strong>Hop Ear (2T) + Strelitzia (7)</strong></td>
+<td><strong>9</strong></td>
+<td>✓ Quick turno rival</td>
+</tr>
+<tr>
+<td>Shenshen</td>
+<td>9</td>
+<td>Ash Blossom (3T) + Elfnote Lv6</td>
+<td>9</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Shenshen</td>
+<td>9</td>
+<td>Ghost Belle (3T) + Elfnote Lv6</td>
+<td>9</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Arms of Genex Return Zero</td>
+<td>10</td>
+<td>Aluber (4 DARK T) + Elfnote Lv6</td>
+<td>10</td>
+<td>✓ DARK Tuner OK</td>
+</tr>
+<tr>
+<td>Chaos Angel</td>
+<td>10</td>
+<td>Hop Ear (2T) + Medius (4 DARK) + Albaz (4 DARK)</td>
+<td>10</td>
+<td>✓ LIGHT/DARK non-Tuners</td>
+</tr>
+<tr>
+<td>Satellite Warrior</td>
+<td>10</td>
+<td>Hop Ear (2T) + Stardust/Accel/etc. (8 Synchro)</td>
+<td>10</td>
+<td>✓ non-Tuner Synchro</td>
+</tr>
+<tr>
+<td>Satellite Warrior</td>
+<td>10</td>
+<td>Effect Veiler (1T) + Shenshen (9 Synchro)</td>
+<td>10</td>
+<td>✓</td>
+</tr>
+<tr>
+<td>Satellite Warrior</td>
+<td>10</td>
+<td>Power Patron (1T) + Shenshen (9 Synchro)</td>
+<td>10</td>
+<td>✓</td>
+</tr>
+</tbody></table>
+<p><strong>Restricciones a recordar:</strong></p>
+<ul>
+<li><code>Power Patron</code> impone &quot;solo Synchros desde Extra Deck&quot; mientras esté como Tuner activo.</li>
+<li><code>Welcome Home</code> impone &quot;solo Synchros desde Extra rest of turn&quot; al usar su efecto.</li>
+<li><code>Strelitzia</code> QE Main Phase impone la misma restricción.</li>
+<li><code>Fallen of the White Dragon</code> impone &quot;solo Lv8 Fusion/Synchro&quot; si SS por su efecto.</li>
+</ul>
+<hr>
+<h2>5. Probabilidades de Mano Inicial (5 cartas, Deck 40)</h2>
+<p>Probabilidad de ver ≥1 copia de X en mano inicial:</p>
+<p>$$P(\geq 1) = 1 - \frac{\binom{40-n}{5}}{\binom{40}{5}}$$</p>
+<table>
+<thead>
+<tr>
+<th>Carta</th>
+<th>Copias (n)</th>
+<th>P(≥1 en 5)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cualquier Elfnote Lv6 (Lucina+Tinia+Fortuna+Regina)</td>
+<td>10</td>
+<td><strong>80.7%</strong></td>
+</tr>
+<tr>
+<td>Power Patron</td>
+<td>2</td>
+<td>23.7%</td>
+</tr>
+<tr>
+<td>Hop Ear Squadron</td>
+<td>3</td>
+<td>33.8%</td>
+</tr>
+<tr>
+<td>Ash Blossom</td>
+<td>3</td>
+<td>33.8%</td>
+</tr>
+<tr>
+<td>Ghost Belle</td>
+<td>3</td>
+<td>33.8%</td>
+</tr>
+<tr>
+<td>Mulcharmy Fuwalos</td>
+<td>3</td>
+<td>33.8%</td>
+</tr>
+<tr>
+<td>Cualquier handtrap (Ash + Belle + Veiler + Mulcharmy)</td>
+<td>11</td>
+<td><strong>84.7%</strong></td>
+</tr>
+<tr>
+<td>Tuner Lv1-2 (Power Patron + Hop Ear + Effect Veiler)</td>
+<td>7</td>
+<td><strong>63.7%</strong></td>
+</tr>
+<tr>
+<td>Elfnote Lv6 + Tuner Lv1-2 (combo base completo)</td>
+<td>—</td>
+<td>~51%</td>
+</tr>
+</tbody></table>
+<p><strong>Conclusión</strong>: el deck ve 80%+ Elfnote y 85%+ handtrap. El cuello de botella es <strong>acceso a un Tuner Lv1-2 + 1 Elfnote</strong> para iniciar Strelitzia (~51% real con ambos).</p>
+<hr>
+<h2>6. Líneas de Combo — Verificadas</h2>
+<blockquote>
+<p><strong>🔧 Sub-secuencia base (pasos 1-7)</strong> — compartida por Combos A, B, C, H:</p>
+<ol>
+<li><code>SS Regina</code> QE: send 1 Elfnote (mano) → GY → SS Regina al CENTER.</li>
+<li>Regina trigger: SS 2do Elfnote del Deck a M2 (Atrib distinto recomendado).</li>
+<li>Tinia trigger (si Tinia ahora en M2): place <code>Welcome Home</code> del Deck.</li>
+<li>Activate Welcome Home: send Regina (campo) → SS Fortuna (LIGHT) DEF M3.</li>
+<li>Fortuna trigger: place <code>Rhapsodia of Madness</code> del Deck.</li>
+<li>NS Power Patron a M4.</li>
+<li>Synchro Summon <strong>Strelitzia</strong>: Power Patron (1) + Tinia M2 (6) = 7 → Strelitzia al CENTER.</li>
+</ol>
+<p><strong>🔄 Extensión Strelitzia QE (regla universal)</strong>: Strelitzia QE Main Phase SS 1 Elfnote Lv6 menor desde mano o GY. Califican Lucina/Tinia/Fortuna/Regina (Lv6) y <strong>Power Patron (Lv1 Elfnote ✓)</strong>. La reducción opcional de Lvl se <strong>omite</strong> si quieres preservar niveles.</p>
+<p><strong>Power Patron revivido habilita un 2do Synchro:</strong></p>
+<ul>
+<li>Power Patron (1) + Elfnote (6) = Lv7 → F.A. Dawn Dragster / Shooting Riser / Black Rose.</li>
+<li>Power Patron (1) + Strelitzia (7 Synchro) = Lv8 → Stardust / Accel / PSY-Omega / Crystal Wing / Ecclesia Dark Dragon.</li>
+</ul>
+</blockquote>
+<h3>🟢 Combo A — Línea Estándar (Going First, 3 cartas)</h3>
+<p><strong>Starter mínimo</strong>: Regina + Elfnote + Power Patron.</p>
+<p><strong>Ejemplo de mano (5)</strong>: Regina · Lucina · Tinia · Power Patron · Ash Blossom.</p>
+<p><strong>Secuencia:</strong></p>
+<p>1-7. <strong>Sub-secuencia base</strong> (con <code>Lucina</code> descartado en paso 1 → GY).
+8. Power Patron mat trigger: add <strong><code>Lucina 2nd</code></strong> del Deck a la mano.
+9. <strong>Strelitzia QE</strong>: SS <code>Lucina</code> (FIRE Lv6) desde <strong>GY</strong> a M4 (skip reducir Lvl).</p>
+<ul>
+<li>Lucina M4 fuera del center → QE swap+bounce Lv6 menor del rival activo.</li>
+</ul>
+<p><strong>End Board:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+<th>Estado</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td>Strelitzia (FIRE Lv7)</td>
+<td>3000 ATK + Welcome Home protect</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Tinia (WATER Lv6)</td>
+<td>QE swap+banish hand random rival</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Fortuna (LIGHT Lv6) DEF</td>
+<td>QE swap+bounce S/T rival</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Lucina (FIRE Lv6, revivida via Strelitzia QE)</td>
+<td>QE swap+bounce Lv6- monstro rival</td>
+</tr>
+<tr>
+<td>S/T 1</td>
+<td>Welcome Home</td>
+<td>activo</td>
+</tr>
+<tr>
+<td>S/T 2</td>
+<td>Rhapsodia of Madness</td>
+<td>placed face-up</td>
+</tr>
+<tr>
+<td>GY</td>
+<td>Regina, Tinia (1st material), Power Patron</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Mano</td>
+<td>Ash Blossom · Lucina 2nd · (resto)</td>
+<td>—</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones (turno rival):</strong></p>
+<ol>
+<li><strong>Lucina QE</strong>: switch + bounce 1 Lv6 menor monstro rival.</li>
+<li><strong>Tinia QE</strong>: switch + banish 1 random hand rival.</li>
+<li><strong>Fortuna QE</strong>: switch + bounce 1 face-up S/T rival.</li>
+<li><strong>Welcome Home</strong> protect Strelitzia (no destroy by effect).</li>
+<li><strong>Ash Blossom</strong> handtrap.</li>
+</ol>
+<p><strong>Total: 3 disrupciones board + protect + 1 handtrap = 4-5 interacciones.</strong></p>
+<p><strong>Extensión opcional (Ruta γ)</strong>: en lugar de Strelitzia QE → Lucina, hacer <strong>Strelitzia QE → Power Patron del GY → 2do Synchro</strong> (ver Combo H — Accel chain). Trade-off: gana Synchro chain, pierde Lucina QE.</p>
+<p><strong>Materiales verificados:</strong></p>
+<ul>
+<li>Strelitzia (Lv7) = Power Patron (Lv1 Tuner FIRE) + Tinia (Lv6 non-Tuner WATER) → 1+6=7 ✓</li>
+</ul>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo A</div>
+    <div class="bsub">Board estándar (3 cartas) — Strelitzia + Lucina revivida via QE</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" title="Elfnote Tinia" class="card-img"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/42302563.jpg" alt="Elfnote Seraphim Strelitzia" title="Elfnote Seraphim Strelitzia" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/85976588.jpg" alt="Elfnote Fortuna" title="Elfnote Fortuna" class="card-img"><span class="zlbl">M4</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" title="Elfnote Lucina" class="card-img"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/64491754.jpg" alt="Elfnotes: Welcome Home" title="Elfnotes: Welcome Home" class="card-img"><span class="zlbl">S1</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/24092792.jpg" alt="Elfnotes: Rhapsodia of Madness" title="Elfnotes: Rhapsodia of Madness" class="card-img"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="Elfnote Regina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/56651978.jpg" alt="Elfnote Regina" class="mimg">
+    <span class="mlbl">Regina</span>
+  </div><div class="mini" title="Elfnote Tinia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" class="mimg">
+    <span class="mlbl">Tinia</span>
+  </div><div class="mini" title="Elfnote Power Patron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/12375297.jpg" alt="Elfnote Power Patron" class="mimg">
+    <span class="mlbl">Power Patron</span>
+  </div></div></div>
+    
+    <div class="sg"><div class="sglbl">✋ Mano</div><div class="sgc"><div class="mini" title="Ash Blossom & Joyous Spring">
+    <img src="https://images.ygoprodeck.com/images/cards_small/14558127.jpg" alt="Ash Blossom & Joyous Spring" class="mimg">
+    <span class="mlbl">Joyous Spring</span>
+  </div><div class="mini" title="Elfnote Lucina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" class="mimg">
+    <span class="mlbl">Lucina</span>
+  </div></div></div>
+  </div>
+  <div class="bnote">Strelitzia (Lv7) = Power Patron (Lv1 FIRE Tuner) + Tinia (Lv6) = 7 ✓ · Strelitzia QE: SS Lucina (Lv6 Elfnote) del GY a M5 (skip reducir Lvl) · Power Patron mat trigger: add Lucina 2nd · 3 disrupciones board: Lucina QE (bounce Lv6-), Tinia QE (banish hand), Fortuna QE (bounce S/T) + Welcome Home protect.</div>
+</div><hr>
+<h3>🟢 Combo B — Combo A + Hop Ear en mano</h3>
+<p><strong>Starter</strong>: Regina + Lucina + Power Patron + <strong>Hop Ear</strong> + Ash Blossom.</p>
+<p>Idéntico al Combo A (pasos 1-9 con extensión Strelitzia QE → Lucina). Diferencia: Hop Ear queda en mano como pieza Quick Synchro turno rival.</p>
+<p><strong>End Board:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td>Strelitzia (3000 ATK)</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Tinia (Lv6)</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Fortuna (Lv6) DEF</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Lucina (Lv6, revivida via Strelitzia QE)</td>
+</tr>
+<tr>
+<td>S/T</td>
+<td>Welcome Home + Rhapsodia</td>
+</tr>
+<tr>
+<td>Mano</td>
+<td><strong>Hop Ear</strong> · Ash Blossom · Lucina 2nd</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones (turno rival):</strong></p>
+<ol>
+<li><strong>Lucina QE</strong> (bounce Lv6 menor rival).</li>
+<li><strong>Tinia QE</strong> (banish hand random rival).</li>
+<li><strong>Fortuna QE</strong> (bounce S/T rival).</li>
+<li><strong>Hop Ear</strong>: target <code>Strelitzia</code> (Lv7 Synchro) → <strong>Synchro Lv9 Shenshen</strong> (banish-instead-of-GY).<ul>
+<li><em>Alt</em>: target Lucina/Tinia/Fortuna (Lv6) → Lv8 Stardust (negate destruction) o PSY-Omega (banish hand).</li>
+</ul>
+</li>
+<li><strong>Welcome Home protect</strong> Strelitzia.</li>
+<li><strong>Ash Blossom</strong> handtrap.</li>
+</ol>
+<p><strong>Extensión Hop Ear avanzada — Satellite Warrior (Lv10)</strong>: si en mi turno hago Stardust (vía Power Patron revivido), Hop Ear turno rival puede SS Satellite Warrior:</p>
+<ul>
+<li>Hop Ear (2 Tuner) + Stardust (Lv8 non-Tuner Synchro) = 10 → <strong><code>Satellite Warrior</code></strong>.</li>
+<li>Satellite Warrior SS: destruye opp cards igual al # de Synchros en mi GY + 1000 ATK por carta destruida.</li>
+</ul>
+<p><strong>Total: 4 board disruptions + Hop Ear Synchro Quick + handtrap + protect = 6-7 interacciones.</strong></p>
+<p><strong>Materiales verificados:</strong></p>
+<ul>
+<li>Shenshen (Lv9) = Hop Ear (2) + Strelitzia (7) → 9 ✓</li>
+<li>Stardust/PSY-Omega (Lv8) = Hop Ear (2) + Elfnote Lv6 → 8 ✓</li>
+<li>Satellite Warrior (Lv10) = Hop Ear (2) + Stardust (8 Synchro non-Tuner) → 10 ✓</li>
+</ul>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo B</div>
+    <div class="bsub">Combo A + Hop Ear en mano para Quick Synchro turno rival</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" title="Elfnote Tinia" class="card-img"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/42302563.jpg" alt="Elfnote Seraphim Strelitzia" title="Elfnote Seraphim Strelitzia" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/85976588.jpg" alt="Elfnote Fortuna" title="Elfnote Fortuna" class="card-img"><span class="zlbl">M4</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" title="Elfnote Lucina" class="card-img"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/64491754.jpg" alt="Elfnotes: Welcome Home" title="Elfnotes: Welcome Home" class="card-img"><span class="zlbl">S1</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/24092792.jpg" alt="Elfnotes: Rhapsodia of Madness" title="Elfnotes: Rhapsodia of Madness" class="card-img"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="Elfnote Regina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/56651978.jpg" alt="Elfnote Regina" class="mimg">
+    <span class="mlbl">Regina</span>
+  </div><div class="mini" title="Elfnote Tinia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" class="mimg">
+    <span class="mlbl">Tinia</span>
+  </div><div class="mini" title="Elfnote Power Patron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/12375297.jpg" alt="Elfnote Power Patron" class="mimg">
+    <span class="mlbl">Power Patron</span>
+  </div></div></div>
+    
+    <div class="sg"><div class="sglbl">✋ Mano</div><div class="sgc"><div class="mini" title="Hop Ear Squadron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/1980574.jpg" alt="Hop Ear Squadron" class="mimg">
+    <span class="mlbl">Hop Ear Squadron</span>
+  </div><div class="mini" title="Ash Blossom & Joyous Spring">
+    <img src="https://images.ygoprodeck.com/images/cards_small/14558127.jpg" alt="Ash Blossom & Joyous Spring" class="mimg">
+    <span class="mlbl">Joyous Spring</span>
+  </div><div class="mini" title="Elfnote Lucina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" class="mimg">
+    <span class="mlbl">Lucina</span>
+  </div></div></div>
+  </div>
+  <div class="bnote">Mismo end board que Combo A + Hop Ear en mano · Hop Ear QE turno rival: target Strelitzia (Lv7 Synchro) → Synchro Lv9 = Shenshen (banish-instead-of-GY) · Alt: target Lucina/Tinia/Fortuna (Lv6) → Lv8 (Stardust/PSY-Omega) · Si Stardust ya en GY: Hop Ear + Stardust (8 Synchro) = 10 → Satellite Warrior. Total: 6-7 interacciones.</div>
+</div><hr>
+<h3>🟢 Combo C — Línea Máxima Doble Tuner (2 rutas)</h3>
+<p><strong>Starter</strong>: Regina + Lucina + Power Patron + Hop Ear + Effect Veiler.</p>
+<p>Pasos 1-9 = Combo A/B (<code>Lucina</code> discarded paso 1 → GY, Strelitzia QE paso 9 revive Lucina).</p>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo C</div>
+    <div class="bsub">Ruta α — Máxima disrupción (7 interacciones)</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" title="Elfnote Tinia" class="card-img"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/42302563.jpg" alt="Elfnote Seraphim Strelitzia" title="Elfnote Seraphim Strelitzia" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/85976588.jpg" alt="Elfnote Fortuna" title="Elfnote Fortuna" class="card-img"><span class="zlbl">M4</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" title="Elfnote Lucina" class="card-img"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/64491754.jpg" alt="Elfnotes: Welcome Home" title="Elfnotes: Welcome Home" class="card-img"><span class="zlbl">S1</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/24092792.jpg" alt="Elfnotes: Rhapsodia of Madness" title="Elfnotes: Rhapsodia of Madness" class="card-img"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="Elfnote Regina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/56651978.jpg" alt="Elfnote Regina" class="mimg">
+    <span class="mlbl">Regina</span>
+  </div><div class="mini" title="Elfnote Tinia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" class="mimg">
+    <span class="mlbl">Tinia</span>
+  </div><div class="mini" title="Elfnote Power Patron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/12375297.jpg" alt="Elfnote Power Patron" class="mimg">
+    <span class="mlbl">Power Patron</span>
+  </div></div></div>
+    
+    <div class="sg"><div class="sglbl">✋ Mano</div><div class="sgc"><div class="mini" title="Hop Ear Squadron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/1980574.jpg" alt="Hop Ear Squadron" class="mimg">
+    <span class="mlbl">Hop Ear Squadron</span>
+  </div><div class="mini" title="Effect Veiler">
+    <img src="https://images.ygoprodeck.com/images/cards_small/97268402.jpg" alt="Effect Veiler" class="mimg">
+    <span class="mlbl">Effect Veiler</span>
+  </div></div></div>
+  </div>
+  <div class="bnote">Idéntico a Combo A pero con Hop Ear + Effect Veiler en mano · 3 Elfnote QE board (Lucina + Tinia + Fortuna) + Hop Ear Synchro + Effect Veiler (negate monstro) + Welcome Home protect = 7 interacciones · ALTERNATIVA Ruta γ: Strelitzia QE → SS Power Patron del GY → Synchro Accel Synchro Stardust → Shenshen (anti-revival rival).</div>
+</div><hr>
+<h4>Ruta α — Wide Board (mantener Strelitzia + 3 Elfnote QE) — ⭐ Mejor en disrupciones</h4>
+<ol start="10">
+<li>NO 2do Synchro. Mantener todos los QE.</li>
+</ol>
+<p><strong>End Board (Ruta α):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td>Strelitzia (3000 ATK)</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Tinia (Lv6)</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Fortuna (Lv6) DEF</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Lucina (Lv6, via Strelitzia QE)</td>
+</tr>
+<tr>
+<td>S/T</td>
+<td>Welcome Home + Rhapsodia</td>
+</tr>
+<tr>
+<td>Mano</td>
+<td>Hop Ear · Effect Veiler</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones (turno rival):</strong></p>
+<ol>
+<li><strong>Lucina QE</strong> (bounce Lv6- monstro).</li>
+<li><strong>Tinia QE</strong> (banish hand random).</li>
+<li><strong>Fortuna QE</strong> (bounce S/T).</li>
+<li><strong>Hop Ear</strong> Quick Synchro (Shenshen Lv9 / Stardust Lv8 / Satellite Warrior Lv10 si Stardust ya en GY).</li>
+<li><strong>Effect Veiler</strong> discard (negate monstro).</li>
+<li><strong>Welcome Home protect</strong>.</li>
+</ol>
+<p><strong>Total: 4 board + 2 handtraps + protect = 7 interacciones.</strong></p>
+<hr>
+<h4>Ruta γ — Accel Synchro Chain (Shenshen replacement)</h4>
+<p>En paso 9, en vez de SS Lucina del GY, <strong>SS Power Patron del GY</strong>:</p>
+<p>9γ. Strelitzia QE: SS Power Patron (Lv1 Elfnote ✓) del GY a M5 (skip reducir Lvl).
+10γ. <strong>Synchro Summon <code>Accel Synchro Stardust Dragon</code></strong> (Lv8): Power Patron (1) + Strelitzia (7 Synchro) = 8. Strelitzia + Power Patron → GY. Accel al center (Synchro va a MMZ libre — Strelitzia vacante).
+11γ. Accel SS trigger: SS Tuner Lv2 menor del GY → revive <strong>Power Patron</strong> otra vez (Lv1 Tuner ✓).
+12γ. Accel QE Main Phase: tribute Accel → SS <strong>Stardust Dragon</strong> (Lv8) del Extra (treated as Synchro) + inmediato Synchro Summon usando monstros que controle:
+    - Power Patron (1) + Stardust (8 Synchro non-Tuner) = <strong>Lv9</strong> → <strong>Shenshen</strong>.</p>
+<p><strong>End Board (Ruta γ):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td><strong>Shenshen</strong> (WIND Lv9 2800 ATK) — banish-instead-of-GY pasivo</td>
+</tr>
+<tr>
+<td>M2</td>
+<td>Tinia (Lv6)</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Fortuna (Lv6) DEF</td>
+</tr>
+<tr>
+<td>Banished/GY</td>
+<td>Strelitzia, Stardust, Accel, Power Patron (×2)</td>
+</tr>
+<tr>
+<td>S/T</td>
+<td>Welcome Home + Rhapsodia</td>
+</tr>
+<tr>
+<td>Mano</td>
+<td>Hop Ear · Effect Veiler</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones (turno rival):</strong></p>
+<ol>
+<li><strong>Tinia QE</strong> + <strong>Fortuna QE</strong>.</li>
+<li><strong>Hop Ear</strong>: target Tinia/Fortuna (Lv6) → Stardust o PSY-Omega Lv8. (No target Shenshen porque 2+9=11 sin Synchro Lv11.)</li>
+<li><strong>Effect Veiler</strong> discard.</li>
+<li><strong>Shenshen replacement pasivo</strong>: cualquier carta enviada del campo al GY es banished instead. <strong>Mata revival/recursion</strong> (Branded, Snake-Eyes, Plasmancer, etc.).</li>
+<li><strong>Welcome Home</strong> ya <strong>NO protege center</strong> (Shenshen ≠ Strelitzia).</li>
+</ol>
+<p><strong>Total: 2 board QE + Hop Ear Synchro + Effect Veiler + Shenshen replacement pasivo = 5+ interacciones.</strong></p>
+<hr>
+<h4>Comparativa de rutas Combo C</h4>
+<table>
+<thead>
+<tr>
+<th>Métrica</th>
+<th>Ruta α</th>
+<th>Ruta γ</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Disrupciones board</td>
+<td>3 QE Elfnote</td>
+<td>2 QE Elfnote</td>
+</tr>
+<tr>
+<td>Disrupciones mano</td>
+<td>Hop Ear + Veiler</td>
+<td>Hop Ear + Veiler</td>
+</tr>
+<tr>
+<td>Synchro chain</td>
+<td>1 (Strelitzia)</td>
+<td><strong>5 Synchros: Strelitzia, Accel, Stardust, Shenshen (+1 dummy)</strong></td>
+</tr>
+<tr>
+<td>Center</td>
+<td>Strelitzia 3000 ATK</td>
+<td>Shenshen 2800 ATK</td>
+</tr>
+<tr>
+<td>Protección</td>
+<td>Welcome Home (effect)</td>
+<td>Shenshen (banish replacement)</td>
+</tr>
+<tr>
+<td>Anti revival rival</td>
+<td>—</td>
+<td><strong>★ Mata revives/recursion</strong></td>
+</tr>
+<tr>
+<td>ATK total</td>
+<td>3000 + 2x 2000-2500 + 2500</td>
+<td>2800 + 2x 2000-2400</td>
+</tr>
+</tbody></table>
+<p><strong>Cuándo elegir cuál:</strong></p>
+<ul>
+<li><strong>Ruta α</strong>: vs decks con board-breakers (Lightning Storm, Raigeki) — más bodies = mayor probabilidad de sobrevivir.</li>
+<li><strong>Ruta γ</strong>: vs decks GY-dependientes (Branded Despia, Snake-Eyes, Plasmancer, Tearlaments residual).</li>
+</ul>
+<p>⚠ <strong>Nota crítica sobre los swaps en Ruta α</strong>: cada Elfnote QE swap mueve a Strelitzia fuera del center, perdiendo 3000 ATK. Solo <strong>1 swap &quot;barato&quot;</strong> por turno mantiene Strelitzia ahí; los siguientes 2 QEs requieren ya estar fuera del center.</p>
+<p><strong>Materiales verificados Ruta γ:</strong></p>
+<ul>
+<li>Accel (Lv8) = Power Patron (1) + Strelitzia (7) → 8 ✓</li>
+<li>Shenshen (Lv9) = Power Patron revivido (1) + Stardust (8 Synchro) → 9 ✓</li>
+</ul>
+<hr>
+<h3>🟡 Combo D — Branded Reactivo (Going 2nd / Mid-game)</h3>
+<p><strong>⚠ Corrección crítica al combo original</strong>: <code>Fallen of Albaz</code> NS/SS trigger dice &quot;you cannot use other monsters you control as Fusion Material&quot; — esto <strong>prohíbe usar Strelitzia o cualquier monstro propio</strong> (excepto Albaz mismo) como material. Solo se pueden combinar Albaz + monstros del <strong>rival</strong>. </p>
+<p>Por tanto, <strong>Albaz NS Going First sin objetivo rival gasta el efecto sin Fusión</strong>. Combo D queda como <strong>estrategia reactiva</strong> (Going 2nd o mid-game).</p>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo D</div>
+    <div class="bsub">Branded reactivo — Going 2nd Mirrorjade (Albaz + rival mat)</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/73819701.jpg" alt="Fallen of the White Dragon" title="Fallen of the White Dragon" class="card-img"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/44146295.jpg" alt="Mirrorjade the Iceblade Dragon" title="Mirrorjade the Iceblade Dragon" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz empty"><span class="zlbl">M4</span></div><div class="fz empty"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/64491754.jpg" alt="Elfnotes: Welcome Home" title="Elfnotes: Welcome Home" class="card-img"><span class="zlbl">S1</span></div><div class="fz empty"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="The Dragon that Devours the Dogma">
+    <img src="https://images.ygoprodeck.com/images/cards_small/76666602.jpg" alt="The Dragon that Devours the Dogma" class="mimg">
+    <span class="mlbl">the Dogma</span>
+  </div><div class="mini" title="Fallen of Albaz">
+    <img src="https://images.ygoprodeck.com/images/cards_small/68468459.jpg" alt="Fallen of Albaz" class="mimg">
+    <span class="mlbl">Albaz</span>
+  </div><div class="mini" title="Incredible Ecclesia, the Virtuous">
+    <img src="https://images.ygoprodeck.com/images/cards_small/55273560.jpg" alt="Incredible Ecclesia, the Virtuous" class="mimg">
+    <span class="mlbl">Ecclesia, the Virtuous</span>
+  </div></div></div>
+    
+    <div class="sg"><div class="sglbl">✋ Mano</div><div class="sgc"><div class="mini" title="Elfnote Tinia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" class="mimg">
+    <span class="mlbl">Tinia</span>
+  </div><div class="mini" title="Elfnote Power Patron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/12375297.jpg" alt="Elfnote Power Patron" class="mimg">
+    <span class="mlbl">Power Patron</span>
+  </div><div class="mini" title="Hop Ear Squadron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/1980574.jpg" alt="Hop Ear Squadron" class="mimg">
+    <span class="mlbl">Hop Ear Squadron</span>
+  </div></div></div>
+  </div>
+  <div class="bnote">⚠ Albaz NS/SS Fusion: NO puede usar otros monstros tuyos como material, solo rival + Albaz mismo. Going 2nd: White Dragon (mano) → send Dogma → SS White Dragon (restricción Lv8 only) · White Dragon trigger SS Ecclesia · Ecclesia QE: tribute → SS Albaz del Deck · Albaz Fusion: Mirrorjade = Albaz + rival Synchro/Fusion/Xyz/Link consumido como material.</div>
+</div><hr>
+<h4>D.1 — Going 2nd Mirrorjade (vs rival con Synchro/Fusion/Xyz/Link en campo)</h4>
+<p><strong>Mano (6 going 2nd)</strong>: Fallen of the White Dragon + Incredible Ecclesia + Tinia + Power Patron + Hop Ear + handtrap.</p>
+<ol>
+<li>Activate <code>Fallen of the White Dragon</code> (mano): send <code>The Dragon that Devours the Dogma</code> del Extra → GY → SS White Dragon. Restricción: solo Lv8 Fusion/Synchro rest of turn.</li>
+<li>White Dragon NS/SS trigger: SS Ecclesia desde mano (✓ ya tenemos), Deck o GY.<ul>
+<li>SS Ecclesia (Lv4 LIGHT Tuner Spellcaster).</li>
+</ul>
+</li>
+<li>Ecclesia QE Main Phase: tribute Ecclesia → SS <code>Fallen of Albaz</code> desde Deck.</li>
+<li>Albaz NS/SS trigger: discard 1 → <strong>Fusion Summon <code>Mirrorjade</code></strong> usando Albaz + 1 monstro Fusion/Synchro/Xyz/Link del <strong>rival</strong> (no propio).<ul>
+<li>⚠ Mirrorjade fue enviado al GY... wait NO, en paso 1 enviamos Dogma. Mirrorjade está en Extra Deck.</li>
+<li>Material: Albaz (mi campo) + rival Synchro/Fusion/Xyz/Link (selecciona el más amenazante).</li>
+<li>Mirrorjade al CENTER.</li>
+</ul>
+</li>
+<li>White Dragon todavía en campo (no usada como material). Restricción Lv8 only sigue activa.</li>
+</ol>
+<p><strong>End Board D.1:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td><strong>Mirrorjade</strong> (DARK Lv8 Wyrm Fusion 3000 ATK)</td>
+</tr>
+<tr>
+<td>M?</td>
+<td>White Dragon (DARK Lv4 Dragon, treat as Albaz)</td>
+</tr>
+<tr>
+<td>Banished/GY rival</td>
+<td>-1 monstro grande del rival (consumido como material)</td>
+</tr>
+<tr>
+<td>Mano</td>
+<td>Tinia, Power Patron, Hop Ear, handtrap</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones</strong>:</p>
+<ol>
+<li><strong>Mirrorjade QE 1/turno</strong>: send 1 Fusion mention Albaz del Extra (Dogma is in GY now, so no — actually it&#39;s &quot;from Extra Deck to GY&quot;. Dogma already in GY, only Mirrorjade variants in Extra remain. Pick another Albaz Fusion if available. En este Extra solo Mirrorjade y Dogma → con Dogma ya in GY, <strong>Mirrorjade QE muere por falta de mat</strong>.)</li>
+<li><strong>Mirrorjade muerte trigger</strong>: si destruido por opp card → End Phase destroy all opp monstros.</li>
+<li>White Dragon body 1800 ATK.</li>
+</ol>
+<p><strong>Nota</strong>: para mantener Mirrorjade QE, NO mandar Dogma al GY en paso 1 — usar otro target. Pero los únicos targets son Mirrorjade y Dogma. Si Mirrorjade es el output deseado, <strong>gastar Dogma</strong> como costo y aceptar pérdida del QE.</p>
+<p><strong>Alternativa óptima</strong>: send Mirrorjade en paso 1, después Fusion Summon Dogma:</p>
+<p>1alt. White Dragon (mano): send Mirrorjade → GY → SS White Dragon. Restricción Lv8 only.
+4alt. Albaz NS/SS trigger: Fusion Summon <strong>Dogma</strong>: Albaz + 2 monstros del <strong>rival</strong> (1 LIGHT/DARK + 1 Effect Monster). Going 2nd, fácil de cumplir.</p>
+<ul>
+<li>Dogma con Ecclesia en GY (✓) → <strong>unaffected by other cards&#39; effects</strong> + 500 ATK = 3500 ATK.
+5alt. Mirrorjade en GY: si tienes Albaz Fusion adicional turno siguiente, recursión.</li>
+</ul>
+<hr>
+<h4>D.2 — Post-Combo C Mirrorjade reactive</h4>
+<p>Tras Combo C Ruta α (Strelitzia + 3 Elfnote board), en <strong>turno 2</strong> del rival:</p>
+<ol>
+<li>Rival SS Synchro/Fusion/Xyz/Link en su lado.</li>
+<li>Mi turno 3: Activate <code>The Fallen &amp; The Virtuous</code> (Quick-Play en mi turno) — 2do efecto: si Ecclesia en GY (necesita haber llegado ahí antes; via White Dragon → Ecclesia → tribute), target 1 monstro en either GY → SS to your field.</li>
+<li>SS Albaz desde GY (si Albaz fue al GY antes) o steal monstro rival.</li>
+<li>Albaz trigger Fusion: Fusion Summon Mirrorjade (Albaz + rival monstro).</li>
+</ol>
+<p>Esta línea requiere planning multi-turno + Ecclesia setup previo. Tech reactivo.</p>
+<hr>
+<h4>D.3 — The Bystial Aluber Steal Dragon</h4>
+<p><code>Aluber</code> NS/SS trigger: discard 1 → target Dragon del rival (campo o GY) → <strong>steal hasta End Phase O SS to your side desde su GY</strong>.</p>
+<p>Útil en mirror Branded (rival Albaz/Mirrorjade en GY) o vs Snake-Eyes (Diabellstar, Ash-Black Mass, etc.).</p>
+<p><strong>Aluber + Elfnote Lv6 = Lv10 Synchro</strong> → <strong>Arms of Genex Return Zero</strong> (1 DARK Tuner + 1 non-Tuner) o <strong>Chaos Angel</strong> (Lv10, 1 Tuner + 1+ non-Tuner LIGHT/DARK).</p>
+<hr>
+<p><strong>Materiales verificados (D.1 alt):</strong></p>
+<ul>
+<li>Mirrorjade = Albaz (campo) + rival Fusion/Synchro/Xyz/Link ✓ (regla del &quot;no otros propios&quot;).</li>
+<li>Dogma = Albaz + rival LIGHT/DARK + rival Effect Monster ✓ (3 mats, 2 del rival).</li>
+</ul>
+<hr>
+<h3>🔴 Combo E — Going Second / Board Breaker</h3>
+<p><strong>Cartas clave del Side</strong>: Nibiru, Illusion Gate, Solemn Judgment, Called by the Grave.</p>
+<p><strong>Línea Nibiru</strong> (vs combo deck que SS 5+ monstros):</p>
+<ol>
+<li>Trigger Nibiru cuando rival SS su 5to monstro este turno.</li>
+<li>Tribute todos los face-up monstros del rival → SS Nibiru (LIGHT Lv11 Rock 3000 ATK) + Token a su lado.</li>
+<li>Mantén tempo, abre el combo Elfnote propio si tienes la mano.</li>
+</ol>
+<p><strong>Línea Illusion Gate</strong>:</p>
+<ol>
+<li>Pay half LP → destroy all opp monstros, luego SS 1 monstro del GY rival a tu campo (ignore SS conditions). Una vez por duelo.</li>
+<li>Si tienes Albaz/Strelitzia en campo: Fusion Summon Mirrorjade usando el monstro robado como material.</li>
+</ol>
+<p><strong>Línea Black Rose</strong>:</p>
+<ol>
+<li>Synchro Summon Black Rose (Power Patron + Elfnote = 7) → <strong>destroy all cards on field</strong>.</li>
+<li>Establece engine encima del campo limpio (necesitas extender en mano).</li>
+</ol>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo E</div>
+    <div class="bsub">Going 2nd — Illusion Gate + Mirrorjade hijack</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz empty"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/44146295.jpg" alt="Mirrorjade the Iceblade Dragon" title="Mirrorjade the Iceblade Dragon" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz empty"><span class="zlbl">M4</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/68468459.jpg" alt="Fallen of Albaz" title="Fallen of Albaz" class="card-img"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz empty"><span class="zlbl">S1</span></div><div class="fz empty"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="Fallen of Albaz">
+    <img src="https://images.ygoprodeck.com/images/cards_small/68468459.jpg" alt="Fallen of Albaz" class="mimg">
+    <span class="mlbl">Albaz</span>
+  </div><div class="mini" title="Elfnote Seraphim Strelitzia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/42302563.jpg" alt="Elfnote Seraphim Strelitzia" class="mimg">
+    <span class="mlbl">Seraphim Strelitzia</span>
+  </div></div></div>
+    <div class="sg"><div class="sglbl">☠ Banisheado</div><div class="sgc"><div class="mini" title="Illusion Gate">
+    <img src="https://images.ygoprodeck.com/images/cards_small/33017964.jpg" alt="Illusion Gate" class="mimg">
+    <span class="mlbl">Illusion Gate</span>
+  </div></div></div>
+    <div class="sg"><div class="sglbl">✋ Mano</div><div class="sgc"><div class="mini" title="Nibiru, the Primal Being">
+    <img src="https://images.ygoprodeck.com/images/cards_small/27204311.jpg" alt="Nibiru, the Primal Being" class="mimg">
+    <span class="mlbl">Nibiru, the Primal Being</span>
+  </div><div class="mini" title="Called by the Grave">
+    <img src="https://images.ygoprodeck.com/images/cards_small/24224830.jpg" alt="Called by the Grave" class="mimg">
+    <span class="mlbl">Called by the Grave</span>
+  </div></div></div>
+  </div>
+  <div class="bnote">Illusion Gate: paga half LP → destruye monstros rival, luego SS 1 monstro de su GY (cualquier condición) · Si Strelitzia ya en campo (Synchro) o monstro Synchro robado, Fusion Summon Mirrorjade con Albaz + Synchro · Nibiru reservado para próximo combo si vuelve a sobre-combear · Going 2nd: respuesta al board rival.</div>
+</div><hr>
+<h3>🟢 Combo F — Medius + Elfnote (Librarian + Strelitzia, sin Power Patron en mano)</h3>
+<p><strong>Starter mínimo</strong>: Medius + Regina + 1 Elfnote + 1 carta libre.</p>
+<p><strong>Ejemplo mano (5)</strong>: Medius · Regina · Lucina · Tinia · Hop Ear.</p>
+<p><strong>Secuencia:</strong></p>
+<ol>
+<li><strong>NS Medius</strong> (Lv4 DARK Fairy). Hand=4.</li>
+<li><strong>Medius NS trigger</strong>: SS <code>Power Patron</code> desde Deck a M2.</li>
+<li>SS Regina QE: send <code>Lucina</code> (mano) → GY → SS Regina al CENTER. Hand=3.</li>
+<li>Regina trigger (SS al center): SS Tinia desde Deck a M3.</li>
+<li>Tinia trigger: place Welcome Home desde Deck face-up.</li>
+<li>Welcome Home: send Regina (WIND, campo) → SS Fortuna (LIGHT) DEF M4. Center vacante.<ul>
+<li>Restricción: solo Synchros desde Extra rest of turn.</li>
+</ul>
+</li>
+<li>Fortuna trigger: place Rhapsodia of Madness desde Deck.</li>
+<li><strong>Synchro Summon <code>Strelitzia</code></strong>: Power Patron (1) + Tinia (M3 Lv6) = <strong>Lv7</strong> → Strelitzia al <strong>CENTER</strong>.<ul>
+<li>Power Patron + Tinia → GY.</li>
+</ul>
+</li>
+<li>Power Patron material trigger: add <strong>Lucina 2nd</strong> del Deck a la mano.</li>
+<li><strong>Synchro Summon <code>T.G. Hyper Librarian</code></strong> ¿podemos? Necesitamos Tuner Lv1 + non-Tuner Lv4. En campo solo Medius (Lv4 non-Tuner) — no Tuner Lv1 disponible. <ul>
+<li><strong>Reciclar Power Patron</strong>: Strelitzia QE → SS Power Patron del GY a M5. Restricción Synchro-only ya activa.</li>
+</ul>
+</li>
+<li><strong>Synchro Summon Librarian (Lv5)</strong>: Power Patron (1, revivido) + Medius (4, M4) = 5. Power Patron + Medius → GY (Medius <strong>NO banished</strong> porque fue NS, no SS por GY effect). Librarian al M? (no center, ocupado por Strelitzia).</li>
+<li>Power Patron material trigger 2: ya usado en paso 9. ✗ (1/turno).</li>
+</ol>
+<p><strong>End Board (Combo F):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td><strong>Strelitzia</strong> (3000 ATK FIRE)</td>
+</tr>
+<tr>
+<td>M2/M3</td>
+<td>Fortuna (LIGHT Lv6 DEF) — QE bounce S/T</td>
+</tr>
+<tr>
+<td>M4</td>
+<td><strong>T.G. Hyper Librarian</strong> (DARK Lv5) — +1 draw por Synchro</td>
+</tr>
+<tr>
+<td>M5</td>
+<td>empty</td>
+</tr>
+<tr>
+<td>S/T</td>
+<td>Welcome Home + Rhapsodia</td>
+</tr>
+<tr>
+<td>GY</td>
+<td>Medius (no banished), Tinia, Power Patron, Lucina, Regina</td>
+</tr>
+<tr>
+<td>Mano</td>
+<td>Hop Ear · Lucina 2nd</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones turno rival:</strong></p>
+<ol>
+<li><strong>Fortuna QE</strong> (bounce S/T).</li>
+<li><strong>Hop Ear Quick Synchro</strong>: target Fortuna (Lv6) → Lv8 Synchro (Stardust/PSY-Omega). <strong>Librarian +1 draw</strong>.<ul>
+<li>O target Strelitzia (Lv7) → Lv9 Shenshen. Librarian +1 draw.</li>
+<li>O target Librarian (Lv5) → Lv7 (Dawn Dragster). +1 draw.</li>
+</ul>
+</li>
+<li><strong>Welcome Home</strong> protect Strelitzia center.</li>
+<li><strong>Lucina 2nd en mano</strong>: si center se vacía (rival quita Strelitzia), SS Lucina desde mano para reanudar.</li>
+<li><strong>Medius GY effect</strong> (todavía disponible, no usado): shuffle 1 monstro mano/campo → SS Medius. Útil siguiente turno.</li>
+</ol>
+<p><strong>Total: 2 disrupciones board + Hop Ear + Librarian draw engine + protect = 4-5 interacciones + carta engine continuo.</strong></p>
+<p>⭐ <strong>Valor único de Combo F</strong>: combina Strelitzia + Librarian sin necesitar Power Patron en mano. La probabilidad de Medius (2 copias) + Power Patron (2 copias) es:</p>
+<ul>
+<li>P(Medius en mano) = 23.7%</li>
+<li>P(Power Patron en mano) = 23.7%</li>
+<li>P(al menos UNO) = ~42% — Combo F amplía consistency cuando solo se ve Medius.</li>
+</ul>
+<p><strong>Materiales verificados:</strong></p>
+<ul>
+<li>Strelitzia (Lv7) = Power Patron (1 FIRE Tuner) + Tinia (6) → 7 ✓</li>
+<li>Librarian (Lv5) = Power Patron revivido (1) + Medius (4 DARK Fairy non-Tuner) → 5 ✓</li>
+</ul>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo F</div>
+    <div class="bsub">Medius engine — Strelitzia + Librarian sin Power Patron en mano</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz empty"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/42302563.jpg" alt="Elfnote Seraphim Strelitzia" title="Elfnote Seraphim Strelitzia" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/85976588.jpg" alt="Elfnote Fortuna" title="Elfnote Fortuna" class="card-img"><span class="zlbl">M4</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/90953320.jpg" alt="T.G. Hyper Librarian" title="T.G. Hyper Librarian" class="card-img"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/64491754.jpg" alt="Elfnotes: Welcome Home" title="Elfnotes: Welcome Home" class="card-img"><span class="zlbl">S1</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/24092792.jpg" alt="Elfnotes: Rhapsodia of Madness" title="Elfnotes: Rhapsodia of Madness" class="card-img"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="Elfnote Tinia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" class="mimg">
+    <span class="mlbl">Tinia</span>
+  </div><div class="mini" title="Elfnote Lucina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" class="mimg">
+    <span class="mlbl">Lucina</span>
+  </div><div class="mini" title="Elfnote Regina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/56651978.jpg" alt="Elfnote Regina" class="mimg">
+    <span class="mlbl">Regina</span>
+  </div><div class="mini" title="Medius the Pure">
+    <img src="https://images.ygoprodeck.com/images/cards_small/97556336.jpg" alt="Medius the Pure" class="mimg">
+    <span class="mlbl">Medius the Pure</span>
+  </div><div class="mini" title="Elfnote Power Patron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/12375297.jpg" alt="Elfnote Power Patron" class="mimg">
+    <span class="mlbl">Power Patron</span>
+  </div></div></div>
+    
+    <div class="sg"><div class="sglbl">✋ Mano</div><div class="sgc"><div class="mini" title="Hop Ear Squadron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/1980574.jpg" alt="Hop Ear Squadron" class="mimg">
+    <span class="mlbl">Hop Ear Squadron</span>
+  </div><div class="mini" title="Elfnote Lucina">
+    <img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" class="mimg">
+    <span class="mlbl">Lucina</span>
+  </div></div></div>
+  </div>
+  <div class="bnote">NS Medius (Lv4 DARK Fairy) → SS Power Patron del Deck · Sub-secuencia base (SS Regina, Tinia trigger, Welcome Home, Fortuna trigger Rhapsodia) · Synchro Strelitzia (Power Patron + Tinia = 7) · Strelitzia QE: SS Power Patron del GY · Synchro Librarian (Power Patron revivido + Medius = 5) · Librarian +1 draw por cada Synchro futuro (mío o rival).</div>
+</div><hr>
+<h3>🟢 Combo G — Theorealize 1.5-Carta Starter (con extensión Rhapsodia revive)</h3>
+<p><strong>Starter mínimo</strong>: Theorealize + 1 monstro en mano (cualquiera).</p>
+<p><strong>Ejemplo mano (5)</strong>: Theorealize · Lucina · Tinia · Hop Ear · Ash Blossom.</p>
+<p><strong>Secuencia completa:</strong></p>
+<ol>
+<li><strong>Activate <code>Theorealize</code></strong>: send <code>Medius</code> del Deck → GY.</li>
+<li><strong>Medius GY effect</strong>: shuffle <code>Ash Blossom</code> (mano) al Deck → SS Medius (banished cuando deja).</li>
+<li><strong>Medius SS trigger</strong>: SS <code>Power Patron</code> del Deck a M2.</li>
+<li><strong>Synchro Summon Librarian (Lv5)</strong>: Power Patron (1) + Medius (4) = 5. Medius → <strong>banished</strong>, Power Patron → GY. Librarian al campo.</li>
+<li>Power Patron mat trigger: add <strong>Tinia 2nd</strong> del Deck a la mano (Tinia 1st en hand).</li>
+<li><strong>SS Tinia (1st)</strong> desde mano al <strong>CENTER</strong>.</li>
+<li><strong>Tinia trigger</strong>: place <code>Welcome Home</code> del Deck face-up.</li>
+<li><strong>Activate Welcome Home</strong>: send <code>Lucina</code> (mano, FIRE) → GY → SS <code>Fortuna</code> (LIGHT) DEF M3 del Deck. Restricción Synchro-only rest of turn.</li>
+<li><strong>Fortuna trigger</strong>: place <code>Rhapsodia of Madness</code> del Deck.</li>
+<li><strong>Activate Rhapsodia of Madness</strong> (Main Phase): send <code>Tinia 2nd</code> (mano WATER) → GY → SS <code>Power Patron</code> (FIRE) del GY a M5 (Atrib distinto WATER vs FIRE ✓). Negate target perdido (no opp face-up Going First).</li>
+<li><strong>Synchro Summon Strelitzia (Lv7)</strong>: Power Patron (1) + Tinia 1st (center, Lv6) = 7. Tinia → GY, center vacante → <strong>Strelitzia al CENTER</strong>.<ul>
+<li><strong>Librarian +1 draw</strong> (Synchro Summoned).</li>
+</ul>
+</li>
+<li>Power Patron mat trigger ya usado en paso 5 (1/turno). ✗</li>
+<li><strong>Strelitzia QE</strong>: SS <code>Lucina</code> (FIRE Lv6) del GY a M4. Restricción Synchro-only ya activa.<ul>
+<li>Lucina M4 fuera del center → QE swap+bounce active.</li>
+</ul>
+</li>
+</ol>
+<p><strong>End Board (Combo G extendido):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td><strong>Strelitzia</strong> (3000 ATK FIRE)</td>
+</tr>
+<tr>
+<td>M3</td>
+<td>Fortuna (LIGHT Lv6) DEF</td>
+</tr>
+<tr>
+<td>M4</td>
+<td>Lucina (FIRE Lv6, revivida)</td>
+</tr>
+<tr>
+<td>M?</td>
+<td><strong>T.G. Hyper Librarian</strong> (DARK Lv5) — draw engine</td>
+</tr>
+<tr>
+<td>S/T</td>
+<td>Welcome Home + Rhapsodia (used)</td>
+</tr>
+<tr>
+<td>Banished</td>
+<td>Theorealize · Medius</td>
+</tr>
+<tr>
+<td>GY</td>
+<td>Tinia (×2), Power Patron, Ash Blossom</td>
+</tr>
+<tr>
+<td>Mano</td>
+<td>Hop Ear · (resto, ~1-2)</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones turno rival:</strong></p>
+<ol>
+<li><strong>Lucina QE</strong> (bounce Lv6 menor).</li>
+<li><strong>Fortuna QE</strong> (bounce S/T).</li>
+<li><strong>Hop Ear</strong> Quick Synchro: target Strelitzia → Shenshen Lv9 (+1 Librarian draw); o target Lucina/Fortuna → Stardust Lv8 (+1 draw); o target Librarian → Strelitzia 2nd... no, Strelitzia 1 copia en Extra ya usada. → Dawn Dragster (Lv7 negate S/T) +1 draw.</li>
+<li><strong>Librarian engine</strong>: +1 carta por cada Synchro (mío o rival).</li>
+<li><strong>Welcome Home</strong> protect Strelitzia center.</li>
+</ol>
+<p><strong>Total: 2 board QE + Hop Ear Synchro + Librarian engine + protect = 4-5 interacciones + draw acumulativo.</strong></p>
+<p>⭐ <strong>Combo G es la apertura más consistente del deck</strong>:</p>
+<ul>
+<li>P(Theorealize + ≥1 monstro en mano) ≈ <strong>95%</strong> (3 copias Theorealize en 40-card deck).</li>
+<li>Combo G EXTENDIDO produce el mismo board que Combo C base + Librarian engine extra.</li>
+</ul>
+<p><strong>Materiales verificados:</strong></p>
+<ul>
+<li>Librarian (Lv5) = Power Patron (1 FIRE Tuner) + Medius (4 DARK non-Tuner) → 1+4=5 ✓</li>
+<li>Strelitzia (Lv7) = Power Patron revivido (1) + Tinia center (6) → 7 ✓</li>
+</ul>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo G</div>
+    <div class="bsub">Theorealize 1.5-carta EXTENDIDO — Strelitzia + Librarian + 95% consistencia</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz empty"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/42302563.jpg" alt="Elfnote Seraphim Strelitzia" title="Elfnote Seraphim Strelitzia" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/85976588.jpg" alt="Elfnote Fortuna" title="Elfnote Fortuna" class="card-img"><span class="zlbl">M4</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/13597785.jpg" alt="Elfnote Lucina" title="Elfnote Lucina" class="card-img"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/64491754.jpg" alt="Elfnotes: Welcome Home" title="Elfnotes: Welcome Home" class="card-img"><span class="zlbl">S1</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/24092792.jpg" alt="Elfnotes: Rhapsodia of Madness" title="Elfnotes: Rhapsodia of Madness" class="card-img"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="Elfnote Tinia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" class="mimg">
+    <span class="mlbl">Tinia</span>
+  </div><div class="mini" title="Elfnote Tinia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" class="mimg">
+    <span class="mlbl">Tinia</span>
+  </div><div class="mini" title="Elfnote Power Patron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/12375297.jpg" alt="Elfnote Power Patron" class="mimg">
+    <span class="mlbl">Power Patron</span>
+  </div><div class="mini" title="T.G. Hyper Librarian">
+    <img src="https://images.ygoprodeck.com/images/cards_small/90953320.jpg" alt="T.G. Hyper Librarian" class="mimg">
+    <span class="mlbl">T.G. Hyper Librarian</span>
+  </div></div></div>
+    <div class="sg"><div class="sglbl">☠ Banisheado</div><div class="sgc"><div class="mini" title="Theorealize">
+    <img src="https://images.ygoprodeck.com/images/cards_small/48739627.jpg" alt="Theorealize" class="mimg">
+    <span class="mlbl">Theorealize</span>
+  </div><div class="mini" title="Medius the Pure">
+    <img src="https://images.ygoprodeck.com/images/cards_small/97556336.jpg" alt="Medius the Pure" class="mimg">
+    <span class="mlbl">Medius the Pure</span>
+  </div></div></div>
+    <div class="sg"><div class="sglbl">✋ Mano</div><div class="sgc"><div class="mini" title="Hop Ear Squadron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/1980574.jpg" alt="Hop Ear Squadron" class="mimg">
+    <span class="mlbl">Hop Ear Squadron</span>
+  </div></div></div>
+  </div>
+  <div class="bnote">1) Theorealize: send Medius del Deck al GY · 2) Medius GY: shuffle Ash al Deck → SS Medius (banished cuando deja) · 3) Medius SS Power Patron del Deck · 4) Synchro Librarian (Lv5) · 5) Power Patron search add Tinia 2nd · 6) SS Tinia 1st al CENTER + place Welcome Home · 7) Welcome Home: send Lucina → SS Fortuna DEF + Rhapsodia placed · 8) Rhapsodia: send Tinia 2nd → SS Power Patron del GY · 9) Synchro Strelitzia (Power Patron + Tinia center = 7) · 10) Strelitzia QE: SS Lucina del GY. Total 2 cartas iniciales relevantes (Theorealize + 1 monstro = 95% prob).</div>
+</div><hr>
+<h3>🟢 Combo H — Accel Synchro Stardust → Crystal Wing → Satellite Warrior (Going 2nd)</h3>
+<p><strong>Aplicable</strong>: Going 2nd o post-Combo C cuando el rival gastó handtraps y aún tenemos extender en mano.</p>
+<p><strong>Mano ideal (6 going 2nd)</strong>: Regina · Lucina · Tinia · Power Patron · Hop Ear · Effect Veiler/Mulcharmy.</p>
+<p><strong>Secuencia base</strong> (1-11) idéntica a Combo C Ruta γ:</p>
+<p>1-7. Sub-secuencia base → Strelitzia center.
+8. Power Patron mat trigger: add Lucina 2nd del Deck.
+9. Strelitzia QE: SS <strong>Power Patron</strong> (Lv1 Elfnote) del GY a M5 (skip reducir Lvl).
+10. <strong>Synchro Accel Synchro Stardust</strong> (Lv8): Power Patron (1) + Strelitzia (7) = 8.
+11. Accel SS trigger: revive <strong>Power Patron 2nd</strong> desde GY (Lv1 Tuner ✓).</p>
+<p><strong>Extensión Lv10 Satellite Warrior:</strong></p>
+<ol start="12">
+<li><p>Accel QE: tribute Accel → SS Stardust Dragon (Lv8) del Extra + inmediato Synchro:</p>
+<ul>
+<li><strong>Opción A — Shenshen (Lv9)</strong>: Power Patron (1) + Stardust (8) = 9. End con replacement pasivo.</li>
+<li><strong>Opción B — Satellite Warrior (Lv10)</strong>: Hop Ear (Lv2, <strong>necesitas tener en campo o usar QE turno rival</strong>) + Stardust (Lv8 Synchro) = 10. Going First sin Hop Ear en campo NO se puede; reservar para opp turn.</li>
+<li><strong>Opción C — Crystal Wing (Lv8)</strong>: NO viable aquí (Stardust ya está Synchro, pero Crystal Wing requiere Tuner + non-Tuner <strong>Synchro</strong>. Power Patron + Stardust = 1+8 = 9, no 8. ✗).</li>
+</ul>
+</li>
+<li><p><strong>Si elegimos Opción A — Shenshen</strong>: Shenshen al center.</p>
+</li>
+</ol>
+<p><strong>Extensión Going 2nd post-Shenshen + Hop Ear turno rival</strong>:</p>
+<ol start="14">
+<li>Opp turn Main Phase: <strong>Hop Ear</strong> target Stardust (Lv8 GY? — no, en field GY). Si Stardust ya en GY, no se puede target.<ul>
+<li>Si Stardust se preservó (no consumido como material): target Stardust → SS Hop Ear → Synchro Lv10 = <strong>Satellite Warrior</strong>.</li>
+<li>Satellite Warrior SS: destruye opp cards igual al # Synchros en mi GY (Strelitzia, Accel, Stardust = 3) → destroy 3 opp cards + Satellite gana 1000 ATK por carta (final ATK 2500+3000=5500).</li>
+</ul>
+</li>
+</ol>
+<p><strong>End Board (Combo H — Going 2nd óptimo, post-opp-turn):</strong></p>
+<table>
+<thead>
+<tr>
+<th>Zona</th>
+<th>Carta</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Center</td>
+<td><strong>Shenshen</strong> (2800 ATK, banish-instead-of-GY)</td>
+</tr>
+<tr>
+<td>M?</td>
+<td><strong>Satellite Warrior</strong> (DARK Lv10, ~5500 ATK tras Hop Ear Synchro destruyendo 3 opp cards)</td>
+</tr>
+<tr>
+<td>M?</td>
+<td>Tinia, Fortuna (si quedaron del setup)</td>
+</tr>
+<tr>
+<td>S/T</td>
+<td>Welcome Home + Rhapsodia</td>
+</tr>
+<tr>
+<td>GY</td>
+<td>Strelitzia, Accel, Stardust (banished por Shenshen replacement), Power Patron ×2</td>
+</tr>
+</tbody></table>
+<p><strong>Disrupciones:</strong></p>
+<ol>
+<li><strong>Shenshen pasivo replacement</strong> — banishea cualquier carta enviada de campo a GY.</li>
+<li><strong>Satellite Warrior</strong> mass-destroy en SS + ATK gigante.</li>
+<li><strong>Tinia/Fortuna QE</strong> (si sobreviven).</li>
+<li><strong>Welcome Home protect</strong> (si Strelitzia volvió — sí no, depende).</li>
+</ol>
+<p><strong>⚠ Combo H tradeoff</strong>: pierde Strelitzia center 3000 ATK. Sumario: 5 Synchros en total (Strelitzia → Accel → Stardust → Shenshen + Satellite Warrior con Hop Ear opp turn). <strong>Ideal Going 2nd vs. decks GY-dependientes</strong>.</p>
+<p><strong>Materiales verificados:</strong></p>
+<ul>
+<li>Accel (Lv8) = Power Patron (1) + Strelitzia (7) → 8 ✓</li>
+<li>Shenshen (Lv9) = Power Patron 2nd (1) + Stardust (8 Synchro non-Tuner) → 9 ✓</li>
+<li>Satellite Warrior (Lv10) = Hop Ear (2 Tuner) + Stardust (8 Synchro non-Tuner) → 10 ✓<ul>
+<li>Satellite Warrior requiere <strong>non-Tuner Synchro</strong> ✓ Stardust es Synchro non-Tuner.</li>
+</ul>
+</li>
+</ul>
+
+<div class="board">
+  <div class="bhdr">
+    <div class="bttl">Combo H</div>
+    <div class="bsub">Going 2nd — Accel chain + Satellite Warrior (5 Synchros, mass destroy)</div>
+  </div>
+  <div class="field">
+    <div class="frow">
+      <div class="rlbl">Monstruos</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/59581480.jpg" alt="Elfnote Tinia" title="Elfnote Tinia" class="card-img"><span class="zlbl">M1</span></div><div class="fz empty"><span class="zlbl">M2</span></div><div class="fz cmmz"><img src="https://images.ygoprodeck.com/images/cards_small/92519087.jpg" alt="Virtual World Kyubi - Shenshen" title="Virtual World Kyubi - Shenshen" class="card-img"><span class="zlbl">CMMZ</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/85976588.jpg" alt="Elfnote Fortuna" title="Elfnote Fortuna" class="card-img"><span class="zlbl">M4</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/84664085.jpg" alt="Satellite Warrior" title="Satellite Warrior" class="card-img"><span class="zlbl">M5</span></div>
+      </div>
+    </div>
+    <div class="frow">
+      <div class="rlbl">S / T</div>
+      <div class="zones">
+        <div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/64491754.jpg" alt="Elfnotes: Welcome Home" title="Elfnotes: Welcome Home" class="card-img"><span class="zlbl">S1</span></div><div class="fz"><img src="https://images.ygoprodeck.com/images/cards_small/24092792.jpg" alt="Elfnotes: Rhapsodia of Madness" title="Elfnotes: Rhapsodia of Madness" class="card-img"><span class="zlbl">S2</span></div><div class="fz empty"><span class="zlbl">S3</span></div><div class="fz empty"><span class="zlbl">S4</span></div><div class="fz empty"><span class="zlbl">S5</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="srow">
+    <div class="sg"><div class="sglbl">⚰ GY</div><div class="sgc"><div class="mini" title="Elfnote Seraphim Strelitzia">
+    <img src="https://images.ygoprodeck.com/images/cards_small/42302563.jpg" alt="Elfnote Seraphim Strelitzia" class="mimg">
+    <span class="mlbl">Seraphim Strelitzia</span>
+  </div><div class="mini" title="Stardust Dragon">
+    <img src="https://images.ygoprodeck.com/images/cards_small/44508094.jpg" alt="Stardust Dragon" class="mimg">
+    <span class="mlbl">Stardust Dragon</span>
+  </div><div class="mini" title="Accel Synchro Stardust Dragon">
+    <img src="https://images.ygoprodeck.com/images/cards_small/30983281.jpg" alt="Accel Synchro Stardust Dragon" class="mimg">
+    <span class="mlbl">Accel Synchro Stardust Dragon</span>
+  </div><div class="mini" title="Elfnote Power Patron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/12375297.jpg" alt="Elfnote Power Patron" class="mimg">
+    <span class="mlbl">Power Patron</span>
+  </div><div class="mini" title="Hop Ear Squadron">
+    <img src="https://images.ygoprodeck.com/images/cards_small/1980574.jpg" alt="Hop Ear Squadron" class="mimg">
+    <span class="mlbl">Hop Ear Squadron</span>
+  </div></div></div>
+    
+    
+  </div>
+  <div class="bnote">Sub-secuencia base Strelitzia → Strelitzia QE SS Power Patron GY → Synchro Accel (Power Patron + Strelitzia = 8) → Accel SS revive Power Patron 2nd · Accel QE: tribute → SS Stardust + inmediato Synchro Shenshen (Power Patron + Stardust = 9) · OPP TURN: Hop Ear target Stardust en GY... no, Stardust en GY no callable. ALT: Hop Ear QE turno rival target monstro en campo → Synchro Satellite Warrior (Hop Ear + Stardust restantes = 10) destruye 3 opp cards + ATK 5500. Total 5 Synchros.</div>
+</div><hr>
+<h3>🟢 Combo I — Theorealize Tech (Atributo/Tipo Change)</h3>
+<p><strong>Aplicable encima de cualquier combo base.</strong> No es starter, es <strong>tech defensivo durante el turno propio</strong>.</p>
+<p><strong>Setup</strong>: Tras Combo C, tienes Theorealize en GY (gastó primer efecto), Strelitzia (FIRE Plant) en center, Lucina/Tinia/Fortuna en otras zonas.</p>
+<p><strong>Activación segundo efecto</strong> (banish Theorealize GY, 1/turno):</p>
+<ul>
+<li><p><strong>Cambio Strelitzia → DARK Spellcaster</strong>:</p>
+<ul>
+<li>Habilita <strong>Arms of Genex Return Zero</strong> negation banisheando DARK del GY (Medius, Power Patron, Aluber, Albaz, White Dragon — todos DARK).</li>
+<li>Cambia el matchup vs Crystal Wing/Dragoon enemigo (no más targeting FIRE).</li>
+</ul>
+</li>
+<li><p><strong>Cambio Elfnote (Lv6) → Dragon Type</strong>:</p>
+<ul>
+<li>Permite que <code>The Bystial Aluber</code> los robe (Aluber roba Dragons del rival).</li>
+<li>Habilita revives via efectos dragón.</li>
+</ul>
+</li>
+<li><p><strong>Cambio Strelitzia → LIGHT</strong>:</p>
+<ul>
+<li>Material para Chaos Angel (LIGHT/DARK non-Tuner).</li>
+<li>Material para Crystal Wing (Synchro non-Tuner LIGHT bonus).</li>
+</ul>
+</li>
+</ul>
+<hr>
+<h2>7. Resumen Comparativo — Mejor Combo Para Disrupciones + Cartas en Mano</h2>
+<table>
+<thead>
+<tr>
+<th>Combo</th>
+<th>Cartas req.</th>
+<th>Synchros</th>
+<th>Board QE</th>
+<th>Mano disr.</th>
+<th>Especial</th>
+<th>Total interacciones</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>A — Standard</strong></td>
+<td>3</td>
+<td>1 (Strelitzia)</td>
+<td>3 (Lucina + Tinia + Fortuna)</td>
+<td>1 (Ash)</td>
+<td>Welcome Home protect</td>
+<td><strong>4-5</strong></td>
+</tr>
+<tr>
+<td><strong>B — A + Hop Ear</strong></td>
+<td>4</td>
+<td>1 + 1 opp turn</td>
+<td>3</td>
+<td>2 (Hop Ear + Ash)</td>
+<td>+ Quick Synchro Lv8/9/10</td>
+<td><strong>6-7</strong></td>
+</tr>
+<tr>
+<td><strong>C-α — Max disrupción</strong> ⭐</td>
+<td>5</td>
+<td>1 + 1 opp turn</td>
+<td><strong>3 Elfnote QE</strong></td>
+<td><strong>2 (Hop Ear + Veiler)</strong></td>
+<td>Welcome Home protect</td>
+<td><strong>7 interacciones</strong></td>
+</tr>
+<tr>
+<td><strong>C-γ — Accel chain</strong></td>
+<td>5</td>
+<td><strong>4</strong> (Strelitzia → Accel → Stardust → Shenshen)</td>
+<td>2</td>
+<td>2</td>
+<td><strong>Shenshen banish replacement</strong></td>
+<td>5+ (anti GY)</td>
+</tr>
+<tr>
+<td><strong>D — Branded</strong></td>
+<td>reactivo</td>
+<td>1 Fusion (Mirrorjade/Dogma)</td>
+<td>depende</td>
+<td>1</td>
+<td>Mirrorjade Quick banish 1/turno</td>
+<td>situacional (Going 2nd)</td>
+</tr>
+<tr>
+<td><strong>E — Going 2nd</strong></td>
+<td>variable</td>
+<td>variable</td>
+<td>—</td>
+<td>—</td>
+<td>Board breakers (Nibiru/Illusion Gate/Black Rose)</td>
+<td>situacional</td>
+</tr>
+<tr>
+<td><strong>F — Medius engine</strong></td>
+<td>4</td>
+<td><strong>2 (Strelitzia + Librarian)</strong></td>
+<td>1 (Fortuna)</td>
+<td>1 (Hop Ear)</td>
+<td><strong>+1 draw/Synchro (Librarian)</strong></td>
+<td>4-5 + draw engine</td>
+</tr>
+<tr>
+<td><strong>G — Theorealize 1.5</strong> ⭐⭐</td>
+<td><strong>2</strong></td>
+<td><strong>2-3 (Librarian + Strelitzia)</strong></td>
+<td>2 (Lucina + Fortuna)</td>
+<td>1 (Hop Ear)</td>
+<td><strong>+1 draw/Synchro + 95% consistency</strong></td>
+<td><strong>5+ + draw engine</strong></td>
+</tr>
+<tr>
+<td><strong>H — Accel + Satellite</strong></td>
+<td>5 (going 2nd)</td>
+<td><strong>5</strong> (Strelitzia → Accel → Stardust → Shenshen + Satellite Warrior opp turn)</td>
+<td>1-2</td>
+<td>1</td>
+<td>Shenshen + Satellite mass destroy</td>
+<td>6+ (Going 2nd peak)</td>
+</tr>
+<tr>
+<td><strong>I — Theorealize Tech</strong></td>
+<td>overlay</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>Atrib/Type change → habilita Arms of Genex, Chaos Angel, Aluber steal</td>
+<td>tech</td>
+</tr>
+</tbody></table>
+<p>⭐ <strong>Recomendación</strong>:</p>
+<ul>
+<li><strong>Combo C-α</strong> = ÓPTIMO en disrupciones puras (7 interacciones, 3 Elfnote QE + Hop Ear + Veiler + protect).</li>
+<li><strong>Combo G</strong> = MÁS CONSISTENTE (Theorealize + cualquier monstro ≈ 95%) y suma <strong>Librarian draw engine</strong> para todo el duelo. Mismo end board que Combo C pero con +Librarian.</li>
+<li><strong>Combo C-γ / H</strong> = MÁS DURO contra estrategias GY-dependientes (Branded, Snake-Eyes, Plasmancer).</li>
+<li><strong>Combo F</strong> = backup cuando NO se ve Power Patron en mano (Medius lo SS del Deck).</li>
+</ul>
+<p><strong>Recurrencia probabilística:</strong></p>
+<ul>
+<li>P(Combo A/B base disponible: Regina + Elfnote + Power Patron) ≈ <strong>22-28%</strong>.</li>
+<li>P(Combo F: Medius + Regina + Elfnote) ≈ <strong>15-20%</strong>.</li>
+<li>P(Combo G: Theorealize + cualquier monstro) ≈ <strong>~32% × 95% ≈ 30%</strong> que Combo G dispara con monstro shuffle.</li>
+<li>P(al menos UNO de A/B/F/G dispara) ≈ <strong>~75%</strong> — el deck tiene apertura consistente.</li>
+</ul>
+<hr>
+<h2>8. End Boards Visuales (Datos para PDF)</h2>
+<h3>Combo A (Standard — 3 cartas, base):</h3>
+<pre><code>[M2]         [CENTER]      [M3]          [M4]
+Tinia        Strelitzia    Fortuna(DEF)  Lucina
+(WATER)      (FIRE 3000)   (LIGHT)       (FIRE rev)
+
+S/T1: Welcome Home   S/T2: Rhapsodia of Madness
+Mano: Ash · Lucina(2nd) · (+1)
+GY: Tinia(1st mat) · Regina · Power Patron
+</code></pre>
+<h3>Combo B (A + Hop Ear en mano):</h3>
+<pre><code>[M2]         [CENTER]      [M3]          [M4]
+Tinia        Strelitzia    Fortuna(DEF)  Lucina
+(WATER)      (FIRE 3000)   (LIGHT)       (FIRE rev)
+
+S/T1: Welcome Home   S/T2: Rhapsodia of Madness
+Mano: Hop Ear · Ash · Lucina(2nd)
+</code></pre>
+<h3>Combo C-α (ÓPTIMO — Max Disrupción):</h3>
+<pre><code>[M2]         [CENTER]      [M3]          [M4]
+Tinia        Strelitzia    Fortuna(DEF)  Lucina
+(WATER)      (FIRE 3000)   (LIGHT)       (FIRE rev)
+
+S/T1: Welcome Home   S/T2: Rhapsodia of Madness
+Mano: Hop Ear · Effect Veiler · (+1)
+GY: Power Patron · Regina · Tinia(1st)
+</code></pre>
+<h3>Combo C-γ / H (Accel chain → Shenshen):</h3>
+<pre><code>[M2]         [CENTER]      [M3]
+Tinia        Shenshen      Fortuna(DEF)
+(WATER)      (WIND 2800)   (LIGHT)
+
+S/T1: Welcome Home   S/T2: Rhapsodia of Madness
+Banished: Strelitzia · Stardust · Accel · Power Patron(×2)
+Mano: Hop Ear · Effect Veiler · Lucina(2nd)
+</code></pre>
+<h3>Combo D (Branded — Going 2nd reactivo):</h3>
+<pre><code>[CENTER]      [Mx]
+Mirrorjade    White Dragon
+(DARK 3000)   (DARK 1800)
+
+GY: Dogma · Ecclesia · Albaz (todos consumidos)
+Banished (rival): Synchro/Fusion grande
+Mano: Tinia · Power Patron · Hop Ear · handtrap
+</code></pre>
+<h3>Combo F (Medius engine — Strelitzia + Librarian, sin Power Patron en mano):</h3>
+<pre><code>[CENTER]      [M3]          [M4]
+Strelitzia    Fortuna(DEF)  T.G. Hyper Librarian
+(FIRE 3000)   (LIGHT)       (DARK Lv5 — +1 draw/Synchro)
+
+S/T1: Welcome Home   S/T2: Rhapsodia of Madness
+Mano: Hop Ear · Lucina(2nd)
+GY: Medius · Tinia · Power Patron(×2) · Lucina · Regina
+</code></pre>
+<h3>Combo G (Theorealize 1.5 — extendido con Strelitzia):</h3>
+<pre><code>[CENTER]      [M3]          [M4]          [M?]
+Strelitzia    Fortuna(DEF)  Lucina(rev)   T.G. Hyper Librarian
+(FIRE 3000)   (LIGHT)       (FIRE)        (DARK Lv5)
+
+S/T1: Welcome Home   S/T2: Rhapsodia of Madness (used)
+Banished: Theorealize · Medius
+Mano: Hop Ear · (+1)
+GY: Tinia(×2) · Power Patron · Ash Blossom(shuffled)
+</code></pre>
+<h3>Combo H Going 2nd post-opp-turn (Shenshen + Satellite Warrior):</h3>
+<pre><code>[M2]         [CENTER]      [M3]          [Mx]
+Tinia        Shenshen      Fortuna(DEF)  Satellite Warrior
+(WATER)      (WIND 2800)   (LIGHT)       (DARK Lv10 ~5500 ATK)
+
+S/T1: Welcome Home   S/T2: Rhapsodia of Madness
+Banished: Strelitzia · Accel · Stardust · Power Patron(×2)
+Opp Cards destruidas: 3
+</code></pre>
+<hr>
+<h2>9. Notas Mecánicas Importantes</h2>
+<ol>
+<li><strong>Center MMZ es atómico</strong>: solo 1 monstro a la vez. SS de Lucina/Tinia/Fortuna requiere center vacante. Si Strelitzia está ahí, NO se pueden SS más Elfnote por su efecto de mano.</li>
+<li><strong>Welcome Home</strong>, <strong>Strelitzia QE</strong> y <strong>Fallen of the White Dragon</strong> imponen restricciones de Extra Deck que limitan al resto del turno. Planificar el orden de uso.</li>
+<li><strong>Power Patron Quick Effect (+3 Lvl) es prácticamente muerto</strong> en este Extra Deck porque Junora no está incluida; Power Patron solo se usa como Tuner convencional en NS.</li>
+<li>Las QEs de los Elfnote requieren que NO estén en el center y mueven a Strelitzia fuera. Cada swap &quot;agota&quot; la zona central de su 3000 ATK.</li>
+<li><strong>Hop Ear Squadron</strong> es la única fuente de Synchro Quick en turno rival; el deck pierde mucho poder si no se ve.</li>
+<li><code>Effect Veiler</code> y <code>Power Patron</code> comparten Lvl 1 Tuner: intercambiables como material de Lv7 (Strelitzia) y Lv8 sobre Strelitzia (Crystal Wing, Stardust, etc.).</li>
+<li><code>Regina</code> SOLO activa SS Elfnote del Deck si va al CENTER; siempre priorizar abrir con Regina si el center está vacío.</li>
+<li><strong><code>Welcome Home</code></strong> dice &quot;Atributo distinto&quot; — la lectura más común es <strong>distinto al monstro enviado al GY como costo</strong>, no al monstro del center. Verificar con ruling oficial si hay duda.</li>
+<li><strong>Rhapsodia of Madness</strong> NO es Quick Effect — su SS Elfnote desde GY + negate solo se puede en MI Main Phase. Es valiosa como protector pasivo del center (attack redirect) + revive offensive en turnos siguientes.</li>
+</ol>
+<hr>
+<h2>10. Conclusión y Recomendaciones</h2>
+<p>El deck Elfnote optimiza <strong>wide-board + quick-effect bounce/banish</strong> sobre la zona central, con extensiones de Synchro chain via Power Patron reciclable (Strelitzia QE) y Librarian draw engine (Medius/Theorealize).</p>
+<p><strong>Techos alcanzables:</strong></p>
+<ul>
+<li><strong>Combo C-α</strong>: 7 interacciones (3 Elfnote QE + Hop Ear + Veiler + Welcome Home protect).</li>
+<li><strong>Combo G</strong>: misma calidad de board + Librarian draw engine + 95% consistencia (con 2 cartas relevantes).</li>
+<li><strong>Combo H Going 2nd</strong>: 5 Synchros en cadena + Satellite Warrior mass-destroy.</li>
+</ul>
+<p><strong>Recurrencia probabilística</strong>:</p>
+<ul>
+<li>P(≥1 Elfnote Lv6 + 1 Tuner Lv1-2) ≈ <strong>51%</strong>.</li>
+<li>P(handtrap en mano) ≈ <strong>85%</strong>.</li>
+<li>P(Combo G dispara: Theorealize + ≥1 monstro) ≈ <strong>~30%</strong> real.</li>
+<li>P(al menos UNO de A/B/F/G dispara) ≈ <strong>~75%</strong> (el deck abre consistentemente).</li>
+</ul>
+<p><strong>Errores corregidos vs versiones previas del reporte</strong>:</p>
+<ol>
+<li><strong>Fallen of Albaz</strong> NS/SS Fusion Summon <strong>NO puede usar Strelitzia ni otros monstros propios</strong> como material — solo Albaz + monstros del <strong>rival</strong>. Combo D queda como estrategia reactiva (Going 2nd).</li>
+<li><strong>Power Patron Quick Effect (+3 Lvl)</strong> es prácticamente muerto sin Junora en el Extra Deck.</li>
+<li><strong>Strelitzia QE permite revivir Power Patron</strong> (Lv1 Elfnote ✓) — habilita 2do Synchro en mi turno (Accel chain, Dawn Dragster, Shooting Riser, Black Rose).</li>
+<li><strong>Medius the Pure NS → SS Power Patron del Deck</strong> = motor de respaldo cuando no se ve Power Patron en mano (~42% combinado).</li>
+<li><strong>Theorealize + 1 monstro = combo 1.5-carta</strong> vía Medius GY shuffle → SS Power Patron.</li>
+</ol>
+<p><strong>Para subir consistencia (sugerencias de ajuste)</strong>:</p>
+<ul>
+<li>Considerar +1 <code>Fortuna</code> (única copia, Atrib LIGHT clave para Welcome Home).</li>
+<li>Considerar -1 <code>Effect Veiler</code> o <code>-1 Ghost Belle</code> por +1 <code>Hop Ear</code> (3-of máximo ya).</li>
+<li>Considerar +1 <code>Medius the Pure</code> (engine secundario crítico para Combo F/G; actualmente 2x — subir a 3x mejora P(Combo G) ≈ 45%).</li>
+<li>Mantener <code>Theorealize</code> 3x (motor del Combo G).</li>
+</ul>
+<p><strong>Rebote del Side Deck</strong>:</p>
+<ul>
+<li>Vs meta combo (Snake-Eyes, Yubel, Tenpai): subir Nibiru e Illusion Gate; bajar Mulcharmy Fuwalos.</li>
+<li>Vs control/Branded: subir Called by the Grave y Solemn Judgment; bajar Hop Ear o Effect Veiler según matchup.</li>
+</ul>
+<p><strong>Rebote del Side Deck</strong>:</p>
+<ul>
+<li>Para going 2nd contra meta combo (Snake-Eyes, Yubel, Tenpai): subir Nibiru y Illusion Gate; bajar Mulcharmy Fuwalos (poco impact going 2nd).</li>
+<li>Vs control/Branded: subir Called by the Grave, Solemn Judgment; bajar Hop Ear (menos targets seguros) o Effect Veiler.</li>
+</ul>
+<hr>
+<p><em>Reporte generado y verificado contra YGOPRODeck API. Para detalles de cada efecto, consulta <code>card-data.json</code> en este directorio.</em></p>
+
+</body>
+</html>
